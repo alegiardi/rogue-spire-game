@@ -1,0 +1,7 @@
+# Mac clutter
+.DS_Store
+
+# Added later for Electron packaging
+node_modules/
+out/
+dist/

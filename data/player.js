@@ -1,0 +1,23 @@
+// =============================================================
+// PLAYER SETTINGS  (safe to edit)
+// =============================================================
+// Behind the scenes health is HP, like Slay the Spire.
+// On screen it is drawn as Isaac-style hearts: 1 heart = hpPerHeart HP.
+
+window.PLAYER = {
+  maxHp: 50,          // 50 HP = 5 hearts
+  hpPerHeart: 10,     // how much HP one heart is worth
+  startingSoulHp: 0,  // blue "soul hearts": lost before red hearts
+  energyPerTurn: 3,
+  handSize: 5,        // cards drawn at the start of each turn
+  maxHandSize: 10,    // extra draws are skipped past this
+  hitbox: { width: 140, height: 140 }, // where Defend & other self cards are dropped
+};
+
+// The deck Max starts the run with. Use card ids from data/cards.js.
+// Tip: to try a new card quickly, add its id here and refresh.
+window.STARTING_DECK = [
+  'strike', 'strike', 'strike', 'strike',
+  'defend', 'defend', 'defend', 'defend',
+  'big_spoon',
+];

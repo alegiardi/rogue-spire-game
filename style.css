@@ -1,0 +1,113 @@
+/* ===== Basement Spire: placeholder styling (art comes later) ===== */
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #1b1418; color: #f1e6d8;
+  font-family: 'Trebuchet MS', 'Helvetica Neue', sans-serif;
+  user-select: none;
+}
+#game { position: relative; max-width: 1200px; height: 100vh; min-height: 680px; margin: 0 auto;
+  display: flex; flex-direction: column; padding: 8px 16px; }
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 2px solid #8a6a4a;
+  background: #3a2a22; color: #f1e6d8; padding: 6px 14px; }
+button:hover:not(:disabled) { background: #5a4030; }
+button:disabled { opacity: 0.4; cursor: default; }
+
+/* --- dev bar (temporary) --- */
+.dev-bar { font-size: 13px; opacity: 0.7; display: flex; gap: 8px; align-items: center; }
+.dev-bar .hint { margin-left: auto; }
+
+/* --- arena --- */
+.arena { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+.player, .enemy { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.player-art, .enemy-art { font-size: 96px; line-height: 1; }
+.hearts { font-size: 30px; letter-spacing: 2px; }
+.heart.full { color: #e03b3b; }
+.heart.empty { color: #4a3434; }
+.heart.half { background: linear-gradient(90deg, #e03b3b 50%, #4a3434 50%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.heart.soul.full { color: #5b8de8; }
+.heart.soul.half { background: linear-gradient(90deg, #5b8de8 50%, #4a3434 50%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hp-text { font-size: 13px; opacity: 0.8; }
+.statuses { display: flex; gap: 6px; min-height: 26px; }
+.status { background: #2e2228; border: 1px solid #5a4450; border-radius: 6px; padding: 2px 6px; font-size: 14px; }
+.status.block { border-color: #6b9be8; color: #bcd4ff; }
+
+.enemies { display: flex; gap: 36px; }
+.enemy { padding: 10px; border-radius: 12px; border: 2px solid transparent; min-width: 150px; }
+.enemy.targetable { border-color: #f0c050; cursor: pointer; }
+.enemy.targetable:hover { background: rgba(240, 192, 80, 0.12); }
+.enemy.dead { opacity: 0.25; }
+.enemy-name { font-weight: bold; }
+.intent { font-size: 22px; text-align: center; min-height: 52px; }
+.intent-attack { color: #ff8a7a; font-weight: bold; }
+.intent-name { font-size: 12px; opacity: 0.7; }
+.hpbar { position: relative; width: 130px; height: 16px; background: #3a2226; border-radius: 8px; overflow: hidden; }
+.hpfill { height: 100%; background: #c0393b; transition: width 0.2s; }
+.hpbar span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 16px; }
+
+.prompt { text-align: center; color: #f0c050; height: 22px; }
+
+/* --- bottom: energy, hand, end turn --- */
+.bottom { display: flex; align-items: flex-end; gap: 16px; padding-bottom: 8px; }
+.side { width: 130px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.energy { width: 70px; height: 70px; border-radius: 50%; background: #d9822b; border: 3px solid #f6c27a;
+  display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; color: #2a1608; }
+.pile { font-size: 13px; opacity: 0.8; }
+#end-turn { font-size: 18px; padding: 10px 18px; }
+.hand { flex: 1; display: flex; justify-content: center; gap: 8px; min-height: 200px; align-items: flex-end; }
+
+.card { position: relative; width: 130px; height: 185px; border-radius: 10px; padding: 26px 10px 10px;
+  background: #2b2026; border: 3px solid #777; cursor: pointer; transition: transform 0.12s;
+  display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.card:hover:not(.unplayable) { transform: translateY(-14px); }
+.card.selected { transform: translateY(-24px); box-shadow: 0 0 0 3px #f0c050; }
+.card.unplayable { opacity: 0.45; cursor: not-allowed; }
+.card.type-attack { border-color: #c0393b; }
+.card.type-skill  { border-color: #3b7fc0; }
+.card.type-power  { border-color: #d6a83a; }
+.card.type-status { border-color: #555; background: #222; }
+.cost { position: absolute; top: -10px; left: -10px; width: 32px; height: 32px; border-radius: 50%;
+  background: #d9822b; color: #2a1608; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+.card-name { font-weight: bold; font-size: 15px; }
+.card-type { font-size: 11px; text-transform: uppercase; opacity: 0.6; }
+.card-text { font-size: 13px; }
+.card-flavour { font-size: 11px; font-style: italic; opacity: 0.65; margin-top: auto; }
+
+/* --- dragging --- */
+#trail { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 40; }
+.card { touch-action: none; }
+.card.dragging { transition: none; z-index: 50; pointer-events: none;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6); }
+.card.returning { transition: transform 0.22s ease-out; }
+body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
+
+/* Hitboxes: invisible normally, outlined while dragging an attack */
+.hitbox { display: flex; align-items: center; justify-content: center;
+  border: 2px dashed transparent; border-radius: 12px; transition: border-color 0.1s, background 0.1s; }
+.drag-enemy .enemy:not(.dead) .hitbox { border-color: rgba(240, 192, 80, 0.45); }
+.drag-enemy .hitbox.hover-target { border-color: #f0c050; border-style: solid;
+  background: rgba(240, 192, 80, 0.15); transform: scale(1.04); }
+
+/* Defend & other self cards: Max's hitbox lights up in blue */
+.drag-self .player .hitbox { border-color: rgba(110, 170, 255, 0.45); }
+.drag-self .player .hitbox.hover-target { border-color: #6eaaff; border-style: solid;
+  background: rgba(110, 170, 255, 0.15); transform: scale(1.04); }
+
+/* Shake when hit */
+.hit { animation: hit-shake 0.35s; }
+@keyframes hit-shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -10px 0; filter: brightness(2) saturate(0.4); }
+  40% { translate: 8px 0; }
+  60% { translate: -6px 0; }
+  80% { translate: 3px 0; }
+}
+
+/* --- log --- */
+.log { font-size: 12px; opacity: 0.6; height: 92px; overflow: hidden; border-top: 1px solid #3a2a30; padding-top: 4px; }
+
+/* --- win / lose --- */
+.overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; }
+.overlay-box { background: #2b2026; border: 3px solid #8a6a4a; border-radius: 16px; padding: 30px 50px; text-align: center; }
+.overlay-box h1 { margin-top: 0; }

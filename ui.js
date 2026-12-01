@@ -1,0 +1,260 @@
+// =============================================================
+// UI: draws the fight on screen and handles clicks.
+// =============================================================
+// Approach: after anything happens, we redraw everything from `state`
+// (like a tiny React without the library). Simple, and fast enough here.
+
+const UI = (() => {
+  const root = document.getElementById('game');
+  let state = null;
+  let selectedCardUid = null;      // an attack waiting for you to click an enemy
+  let encounterId = 'living_room';
+  const DEFAULT_HITBOX = { width: 140, height: 140 };
+
+  const STATUS_INFO = {
+    strength:   { icon: '💪', label: 'Strength',   desc: 'Deals extra damage per hit.' },
+    weak:       { icon: '🥀', label: 'Weak',       desc: 'Deals 25% less attack damage.' },
+    vulnerable: { icon: '🎯', label: 'Vulnerable', desc: 'Takes 50% more attack damage.' },
+    tipsy:      { icon: '🍷', label: 'Tipsy',      desc: 'Draws 1 fewer card next turn.' },
+  };
+
+  // ---------- starting ----------
+  function newFight() {
+    state = Engine.startCombat(encounterId, STARTING_DECK, {
+      hp: PLAYER.maxHp, maxHp: PLAYER.maxHp, soulHp: PLAYER.startingSoulHp,
+    });
+    selectedCardUid = null;
+    render();
+  }
+
+  // ---------- input ----------
+  function onCardClick(uid) {
+    const card = state.hand.find((c) => c.uid === uid);
+    if (!card || !Engine.canPlay(state, card)) return;
+    if (card.target === 'enemy') {
+      const living = Engine.alive(state);
+      if (living.length === 1) {
+        Engine.playCard(state, uid, living[0].uid);   // only one choice: auto-target
+        selectedCardUid = null;
+      } else {
+        selectedCardUid = selectedCardUid === uid ? null : uid; // pick, or un-pick
+      }
+    } else {
+      Engine.playCard(state, uid);
+      selectedCardUid = null;
+    }
+    render();
+  }
+
+  function onEnemyClick(enemyUid) {
+    if (selectedCardUid === null) return;
+    const before = snapshot();
+    if (Engine.playCard(state, selectedCardUid, enemyUid)) selectedCardUid = null;
+    render();
+    showHits(before);
+  }
+
+  function onEndTurn() {
+    if (!state || state.result || Drag.isDragging()) return;
+    selectedCardUid = null;
+    const before = snapshot();
+    Engine.endPlayerTurn(state);
+    render();
+    showHits(before);
+  }
+
+  // ---------- dragging (the mechanics live in drag.js) ----------
+  const findCard = (uid) => state.hand.find((c) => c.uid === uid);
+
+  Drag.attach(root, {
+    canDrag: (uid) => !!findCard(uid) && Engine.canPlay(state, findCard(uid)),
+    targetMode: (uid) => findCard(uid)?.target,   // 'enemy' | 'all' | 'self'
+    cardType: (uid) => findCard(uid)?.type,
+    onTap: (uid) => onCardClick(uid),       // a click without dragging still works
+    onDragStart: () => {                    // forget any click-selected card
+      selectedCardUid = null;
+      root.querySelectorAll('.selected, .targetable').forEach((el) => el.classList.remove('selected', 'targetable'));
+    },
+    onDrop: (uid, enemyUid) => {            // return true if the card was played
+      const before = snapshot();
+      const played = Engine.playCard(state, uid, enemyUid);
+      if (played) { render(); showHits(before); }
+      return played;
+    },
+  });
+
+  // ---------- hit feedback: shake whoever lost health ----------
+  function snapshot() {
+    return {
+      player: state.player.hp + state.player.soulHp,
+      enemies: Object.fromEntries(state.enemies.map((e) => [e.uid, e.hp])),
+    };
+  }
+
+  function showHits(before) {
+    const shake = (el) => el && el.classList.add('hit');
+    if (state.player.hp + state.player.soulHp < before.player) shake(root.querySelector('.player-art'));
+    for (const e of state.enemies) {
+      if (e.hp < before.enemies[e.uid]) shake(root.querySelector(`[data-enemy="${e.uid}"] .hitbox`));
+    }
+  }
+
+  // One click listener for the whole game ("event delegation"), so it keeps
+  // working even though we replace the HTML on every render.
+  // (Clicks on cards are handled by drag.js as "taps".)
+  root.addEventListener('click', (e) => {
+    const enemyEl = e.target.closest('[data-enemy]');
+    if (enemyEl) return onEnemyClick(enemyEl.dataset.enemy);
+    if (e.target.closest('#end-turn')) return onEndTurn();
+    if (e.target.closest('[data-action="restart"]')) return newFight();
+  });
+
+  root.addEventListener('change', (e) => {
+    if (e.target.id === 'encounter-select') {
+      encounterId = e.target.value;
+      newFight();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (Drag.isDragging()) return;
+    if (e.key === 'e' || e.key === 'E') onEndTurn();
+    if (e.key === 'Escape') { selectedCardUid = null; render(); }
+  });
+
+  // ---------- drawing helpers ----------
+  function heartsHtml(p) {
+    const per = PLAYER.hpPerHeart;
+    const heart = (value, soul) => {
+      const kind = value >= per ? 'full' : value > 0 ? 'half' : 'empty';
+      return `<span class="heart ${kind}${soul ? ' soul' : ''}">♥</span>`;
+    };
+    let html = '';
+    for (let i = 0; i < Math.ceil(p.maxHp / per); i++) html += heart(p.hp - i * per, false);
+    for (let i = 0; i < Math.ceil(p.soulHp / per); i++) html += heart(p.soulHp - i * per, true);
+    return html;
+  }
+
+  function statusesHtml(c) {
+    return Object.entries(c.statuses)
+      .filter(([, n]) => n > 0)
+      .map(([s, n]) => {
+        const info = STATUS_INFO[s] || { icon: '❔', label: s, desc: '' };
+        return `<span class="status" title="${info.label}: ${info.desc}">${info.icon} ${n}</span>`;
+      })
+      .join('');
+  }
+
+  // Turns an enemy's next move into an icon + number, like Spire.
+  function intentHtml(enemy) {
+    const parts = enemy.intent.effects.map((eff) => {
+      switch (eff.type) {
+        case 'damage': {
+          const d = Engine.calcDamage(enemy, state.player, eff.amount);
+          return `<span class="intent-attack">⚔️ ${d}${eff.times > 1 ? '×' + eff.times : ''}</span>`;
+        }
+        case 'block': return '🛡️';
+        case 'heal': return '💚';
+        case 'buff': return '⬆️';
+        case 'debuff': return '🌀';
+        case 'stealBlock': return '🫳🛡️';
+        case 'addCard': return '🔥';
+        default: return '❔';
+      }
+    });
+    return `<div class="intent" title="${enemy.intent.name}">${parts.join(' ')}
+      <div class="intent-name">${enemy.intent.name}</div></div>`;
+  }
+
+  function enemyHtml(enemy) {
+    const dead = enemy.hp <= 0;
+    const targetable = selectedCardUid !== null && !dead;
+    const hb = enemy.def.hitbox || DEFAULT_HITBOX;   // the area a dragged card must land in
+    return `
+      <div class="enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''}" data-enemy="${enemy.uid}">
+        ${dead ? '<div class="intent">💀</div>' : intentHtml(enemy)}
+        <div class="hitbox" style="width:${hb.width}px;height:${hb.height}px">
+          <div class="enemy-art">${enemy.emoji}</div>
+        </div>
+        <div class="enemy-name">${enemy.name}</div>
+        <div class="hpbar"><div class="hpfill" style="width:${(enemy.hp / enemy.maxHp) * 100}%"></div>
+          <span>${enemy.hp}/${enemy.maxHp}</span></div>
+        <div class="statuses">${enemy.block ? `<span class="status block">🛡️ ${enemy.block}</span>` : ''}${statusesHtml(enemy)}</div>
+      </div>`;
+  }
+
+  function cardHtml(card) {
+    const playable = Engine.canPlay(state, card);
+    const selected = card.uid === selectedCardUid;
+    return `
+      <div class="card type-${card.type} ${playable ? '' : 'unplayable'} ${selected ? 'selected' : ''}" data-card="${card.uid}">
+        <div class="cost">${card.cost ?? ''}</div>
+        <div class="card-name">${card.name}</div>
+        <div class="card-type">${card.type}</div>
+        <div class="card-text">${card.text}</div>
+        ${card.flavour ? `<div class="card-flavour">${card.flavour}</div>` : ''}
+      </div>`;
+  }
+
+  function overlayHtml() {
+    if (!state.result) return '';
+    const won = state.result === 'won';
+    return `
+      <div class="overlay">
+        <div class="overlay-box">
+          <h1>${won ? 'Victory!' : 'You died'}</h1>
+          <p>${won ? 'Room cleared. (Card rewards come in a later step.)' : 'The basement claims another victim.'}</p>
+          <button data-action="restart">${won ? 'Fight again' : 'Try again'}</button>
+        </div>
+      </div>`;
+  }
+
+  // ---------- the main draw ----------
+  function render() {
+    const p = state.player;
+    const options = Object.entries(ENCOUNTERS)
+      .map(([id, enc]) => `<option value="${id}" ${id === encounterId ? 'selected' : ''}>${enc.name}</option>`)
+      .join('');
+
+    root.innerHTML = `
+      <div class="dev-bar">
+        Test fight: <select id="encounter-select">${options}</select>
+        <button data-action="restart">Restart fight</button>
+        <span class="hint">Shortcuts: E = end turn, Esc = cancel target</span>
+      </div>
+
+      <div class="arena">
+        <div class="player">
+          <div class="hearts" title="${p.hp}/${p.maxHp} HP">${heartsHtml(p)}</div>
+          <div class="hp-text">${p.hp}/${p.maxHp}${p.soulHp ? ` + ${p.soulHp} soul` : ''}</div>
+          <div class="hitbox" style="width:${PLAYER.hitbox.width}px;height:${PLAYER.hitbox.height}px">
+            <div class="player-art">🧑</div>
+          </div>
+          <div class="statuses">${p.block ? `<span class="status block">🛡️ ${p.block}</span>` : ''}${statusesHtml(p)}</div>
+        </div>
+        <div class="enemies">${state.enemies.map(enemyHtml).join('')}</div>
+      </div>
+
+      <div class="prompt">${selectedCardUid !== null ? 'Choose a target' : `Turn ${state.turn}`}</div>
+
+      <div class="bottom">
+        <div class="side">
+          <div class="energy" title="Energy">${p.energy}/${PLAYER.energyPerTurn}</div>
+          <div class="pile" title="Draw pile">🂠 Draw: ${state.drawPile.length}</div>
+        </div>
+        <div class="hand">${state.hand.map(cardHtml).join('')}</div>
+        <div class="side">
+          <button id="end-turn" ${state.result ? 'disabled' : ''}>End turn</button>
+          <div class="pile" title="Discard pile">🗑 Discard: ${state.discardPile.length}</div>
+        </div>
+      </div>
+
+      <div class="log">${state.log.slice(-6).map((l) => `<div>${l}</div>`).join('')}</div>
+      ${overlayHtml()}
+    `;
+  }
+
+  return { newFight };
+})();
+
+UI.newFight();

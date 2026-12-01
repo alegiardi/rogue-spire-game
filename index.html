@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Basement Spire</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game"></div>
+  <!-- Full-screen layer the drag trail is painted on (clicks pass through it) -->
+  <canvas id="trail"></canvas>
+
+  <!-- Order matters: data first, then the rules, then the screen. -->
+  <script src="data/player.js"></script>
+  <script src="data/cards.js"></script>
+  <script src="data/enemies.js"></script>
+  <script src="engine.js"></script>
+  <script src="drag.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
