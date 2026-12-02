@@ -62,4 +62,9 @@ window.ENCOUNTERS = {
   living_room: { name: 'Living Room', enemies: ['sandwich'] },
   bedroom:     { name: 'Bedroom', enemies: ['cover_thief'] },
   restaurant:  { name: 'Restaurant', enemies: ['red_wine', 'red_wine', 'red_wine'] },
+
+  // TODO(content): placeholders that reuse existing enemies until the real ones exist.
+  climbing_wall: { name: 'Climbing Wall', enemies: ['sandwich', 'sandwich'] },          // real: Belayer + Climber
+  camping:       { name: 'Camping', enemies: ['red_wine', 'sandwich', 'red_wine'] },    // real: Fire Pellets
+  boss:          { name: 'Boss Room', enemies: ['cover_thief', 'sandwich'] },           // real: The Duck-Footed Woman
 };

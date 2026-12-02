@@ -71,18 +71,18 @@ const Game = (() => {
 
   function newRun(seed = randomSeed()) {
     run = {
-      seed,                          // the map is built from this (next step)
+      seed,                          // the map is built from this number
       hp: PLAYER.maxHp,
       maxHp: PLAYER.maxHp,
       soulHp: PLAYER.startingSoulHp,
       deck: [...STARTING_DECK],      // card ids; Simba's card gets added here
       bombs: PLAYER.startingBombs,
       keys: 0,
-      map: null,                     // TODO(step 2): built by map.js from the seed
+      map: Floor.generate(seed),     // the random floor (map.js)
       currentRoomId: 'start',
       clearedRooms: [],              // room ids beaten this run
     };
-    if (DEBUG) console.log('New run, seed', seed, run);
+    if (DEBUG) console.log(`New run, seed ${seed}\n` + Floor.toText(run.map), run);
     startNextTestFight();
   }
 
