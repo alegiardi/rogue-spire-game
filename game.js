@@ -80,27 +80,13 @@ const Game = (() => {
       keys: 0,
       map: Floor.generate(seed),     // the random floor (map.js)
       currentRoomId: 'start',
-      clearedRooms: [],              // room ids beaten this run
+      visited: [],                   // room ids Max has been in (for the minimap)
+      clearedRooms: [],              // fight room ids beaten this run
+      unlocked: [],                  // locked rooms opened with a key (the throne)
+      revealedSecrets: [],           // secret room ids bombed open
     };
     if (DEBUG) console.log(`New run, seed ${seed}\n` + Floor.toText(run.map), run);
-    startNextTestFight();
-  }
-
-  // TEMPORARY (until exploring exists, step 3-4): a run is just the test
-  // fights one after another, so we can check health carries over.
-  const TEST_FIGHTS = ['living_room', 'bedroom', 'restaurant'];
-
-  function startNextTestFight() {
-    const next = TEST_FIGHTS.find((id) => !run.clearedRooms.includes(id));
-    if (!next) return goTo('ending');
-    startFight(next, (result) => {
-      if (result === 'won') {
-        run.clearedRooms.push(next);
-        startNextTestFight();
-      } else {
-        goTo('gameover');
-      }
-    });
+    goTo('explore', { newRun: true });
   }
 
   // Start a card fight using the run's deck and health.

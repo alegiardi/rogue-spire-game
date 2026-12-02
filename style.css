@@ -116,3 +116,50 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; }
 .overlay-box { background: #2b2026; border: 3px solid #8a6a4a; border-radius: 16px; padding: 30px 50px; text-align: center; }
 .overlay-box h1 { margin-top: 0; }
+
+/* ===== exploring (explore.js) ===== */
+.room-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+/* The room is always 960 x 540; explore.js shrinks it with `zoom` on small windows */
+.room { position: relative; width: 960px; height: 540px; flex: none; overflow: hidden;
+  background: #3a2a22; background-size: 960px 540px; border-radius: 6px; }
+.room-floor { position: absolute; inset: 60px; background: #5a4a3e;
+  display: flex; align-items: center; justify-content: center; }
+.room.has-art .room-floor { background: none; }
+.room-name { font-size: 40px; opacity: 0.35; letter-spacing: 2px; }
+.room.type-start .room-floor { background: #4e4a44; }
+.room.type-throne .room-floor { background: #5b4a6e; }
+.room.type-boss .room-floor { background: #5e3434; }
+.room.type-secret .room-floor { background: #3f4a5e; }
+
+/* Max: positioned by explore.js with translate(x, y); the negative margins centre him on that point */
+.sprite { position: absolute; left: 0; top: 0; font-size: 44px; line-height: 1;
+  margin: -26px 0 0 -22px; pointer-events: none; z-index: 5; }
+
+/* Doors sit in the 60px wall, 120px wide, in the middle of the wall */
+.door { position: absolute; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.door-up    { left: 420px; top: 0;    width: 120px; height: 60px; }
+.door-down  { left: 420px; bottom: 0; width: 120px; height: 60px; }
+.door-left  { top: 210px;  left: 0;   width: 60px;  height: 120px; }
+.door-right { top: 210px;  right: 0;  width: 60px;  height: 120px; }
+.door-open { background: #1b1418; }
+.door-locked { background: #7a5230; box-shadow: inset 0 0 0 4px #4a3020; }
+.door-revealed { background: #1b1418; border: 4px dashed #8a7a6a; }   /* a broken-wall hole */
+
+/* Hidden secret door: a faint crack in the wall */
+.crack { position: absolute; width: 60px; height: 60px; opacity: 0.35; pointer-events: none;
+  background: linear-gradient(60deg, transparent 45%, #120c0e 46%, #120c0e 52%, transparent 53%),
+              linear-gradient(-30deg, transparent 47%, #120c0e 48%, #120c0e 52%, transparent 53%); }
+.crack-up    { left: 450px; top: 0; }
+.crack-down  { left: 450px; bottom: 0; }
+.crack-left  { top: 240px; left: 0; }
+.crack-right { top: 240px; right: 0; }
+
+.message { position: absolute; left: 50%; top: 80px; transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.75); padding: 8px 18px; border-radius: 8px; font-size: 20px;
+  opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 10; white-space: nowrap; }
+.message.show { opacity: 1; }
+
+/* Fade from black on entering a room: .on jumps to black, removing it fades out */
+.fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none;
+  transition: opacity 0.25s; z-index: 20; }
+.fade.on { opacity: 1; transition: none; }
