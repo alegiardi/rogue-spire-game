@@ -55,7 +55,14 @@ const Game = (() => {
   }
 
   // One keyboard listener for the whole game, forwarded to the active scene.
+  // Exception: I opens/closes the instructions, and while they're open the
+  // scene gets no key presses (so E can't end a turn or drop a bomb behind them).
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'i' || e.key === 'I') { e.preventDefault(); return toggleInstructions(); }
+    if (instructionsOpen) {
+      if (e.key === 'Escape' || e.key === 'Enter') toggleInstructions();
+      return;
+    }
     const s = active && scenes[active].def;
     if (s && s.onKeyDown) s.onKeyDown(e);
   });
@@ -140,6 +147,36 @@ const Game = (() => {
     });
   }
 
+  // ---------- instructions (press I) ----------
+  // Not a scene: a box drawn on top of whatever scene is showing, which stays
+  // where it was underneath. The exploring scene pauses while it's open
+  // (explore.js checks Game.paused). The words are in data/text.js.
+  const instructionsEl = document.createElement('div');
+  instructionsEl.className = 'overlay instructions';
+  instructionsEl.hidden = true;
+  document.body.appendChild(instructionsEl);
+  let instructionsOpen = false;
+
+  function toggleInstructions() {
+    instructionsOpen = !instructionsOpen;
+    instructionsEl.hidden = !instructionsOpen;
+    if (!instructionsOpen) return;
+    const t = INSTRUCTIONS;
+    const controls = (t.controls || [])
+      .map(([keys, what]) => `<tr><td class="keys">${keys}</td><td>${what}</td></tr>`).join('');
+    instructionsEl.innerHTML = `
+      <div class="overlay-box">
+        <h1>${t.title}</h1>
+        ${t.intro.map((p) => `<p>${p}</p>`).join('')}
+        ${controls ? `<table class="controls">${controls}</table>` : ''}
+        <button data-action="close-instructions">Got it</button>
+      </div>`;
+  }
+  // Close with the button, or by clicking the dark area around the box.
+  instructionsEl.addEventListener('click', (e) => {
+    if (e.target === instructionsEl || e.target.closest('[data-action="close-instructions"]')) toggleInstructions();
+  });
+
   messageScene('gameover', 'You died', 'The basement claims another victim.', 'Try again');
   // TODO(content): the real ending and dedication screen.
   messageScene('ending', 'You beat the Basement!', 'Dedication coming soon.', 'Play again');
@@ -147,6 +184,7 @@ const Game = (() => {
   // Everything other files are allowed to use:
   return {
     DEBUG,
+    get paused() { return instructionsOpen; },
     addScene, goTo, newRun, startFight,
     get run() { return run; },
   };

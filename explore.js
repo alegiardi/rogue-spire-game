@@ -32,6 +32,8 @@ const Explore = (() => {
   const SPEED = 280;          // walking speed in pixels per second
   const BOMB_FUSE = 1;        // seconds from dropping a bomb to the bang
   const BOMB_REACH = 120;     // a bang this close (px) to a cracked wall opens it
+  const BOMB_GAP = 45;        // how far from Max (px) a bomb is dropped, in the direction he faces
+  const BOMB_EDGE = 16;       // bombs are kept at least this far from the walls
 
   // The 4 doorway spots: the middle of each wall.
   const DOOR_POS = {
@@ -57,6 +59,7 @@ const Explore = (() => {
 
   let held = new Set();       // directions whose key is held down right now
   let player = { x: W / 2, y: H / 2 };
+  let facing = { x: 0, y: 1 };   // the direction Max last walked (starts facing down)
   let frameId = null;         // the requestAnimationFrame we're waiting on
   let lastTime = 0;
   let frozen = false;         // true = ignore movement (e.g. during a transition)
@@ -74,6 +77,7 @@ const Explore = (() => {
   function enter(params) {
     if (params.newRun) {
       player = { x: W / 2, y: H / 2 };
+      facing = { x: 0, y: 1 };
       bombs = [];
       if (!run().visited) run().visited = [];
       markVisited(run().currentRoomId);
@@ -123,6 +127,7 @@ const Explore = (() => {
   }
 
   function update(dt) {
+    if (Game.paused) return;   // instructions are open: everything waits (bomb fuses too)
     updateBombs(dt);
     // Counting down to a fight: Max can't move, the room shows for a moment.
     if (fightCountdown !== null) {
@@ -145,6 +150,7 @@ const Explore = (() => {
     const step = SPEED * dt;
     // Move sideways, then up/down, each separately. If one direction is
     // blocked the other still works, so Max slides along walls.
+    facing = { x: dx / len, y: dy / len };   // remember it: bombs go on this side of Max
     const blockedX = !moveAxis('x', (dx / len) * step);
     const blockedY = !moveAxis('y', (dy / len) * step);
     if (blockedX || blockedY) bumpedInto(blockedX ? dx : 0, blockedY ? dy : 0);
@@ -367,18 +373,29 @@ const Explore = (() => {
   }
 
   // ---------- bombs ----------
-  // A bomb is dropped at Max's feet and goes off after BOMB_FUSE seconds.
+  // A bomb is dropped next to Max (on the side he faces) and goes off there after BOMB_FUSE seconds.
   // If it goes off near a cracked wall, the secret door behind it opens.
   // Bombs don't hurt Max (keeps things simple).
   function dropBomb() {
     if (fightCountdown !== null || frozen) return;
     if (run().bombs <= 0) return showMessage('No bombs left');
     run().bombs -= 1;
-    const bomb = { x: player.x, y: player.y + 10, fuse: BOMB_FUSE, el: null };
+    // Drop it next to Max, on the side he's facing, but never inside a wall.
+    // If he's facing a wall there's no room in front, so it goes behind him.
+    // The bomb stays in this spot, and that's where it explodes.
+    const spotAt = (side) => ({
+      x: clamp(player.x + side * facing.x * BOMB_GAP, WALL + BOMB_EDGE, W - WALL - BOMB_EDGE),
+      y: clamp(player.y + side * facing.y * BOMB_GAP, WALL + BOMB_EDGE, H - WALL - BOMB_EDGE),
+    });
+    let spot = spotAt(1);
+    if (Math.hypot(spot.x - player.x, spot.y - player.y) < BOMB_GAP / 2) spot = spotAt(-1);
+    const bomb = { ...spot, fuse: BOMB_FUSE, el: null };
     bombs.push(bomb);
     drawBomb(bomb);
     onChange();
   }
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
   function drawBomb(bomb) {
     bomb.el = document.createElement('div');

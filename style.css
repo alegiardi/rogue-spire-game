@@ -166,8 +166,15 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 
 /* Bombs and explosions: positioned with translate(x, y) like Max */
 .bomb { position: absolute; left: 0; top: 0; font-size: 30px; line-height: 1;
-  margin: -16px 0 0 -15px; pointer-events: none; z-index: 4; animation: bomb-tick 0.25s infinite alternate; }
-@keyframes bomb-tick { to { scale: 1.15; } }
+  margin: -16px 0 0 -15px; pointer-events: none; z-index: 4; animation: bomb-drop 0.3s ease-in; }
+/* Plays once when the bomb appears: it falls from hand height, lands, bounces a little, then stays still.
+   It animates `translate`, which adds on top of the `transform` explore.js uses to place the bomb. */
+@keyframes bomb-drop {
+  0%   { translate: 0 -28px; }
+  60%  { translate: 0 0; }
+  80%  { translate: 0 -6px; }
+  100% { translate: 0 0; }
+}
 .explosion { position: absolute; left: 0; top: 0; width: 240px; height: 240px; margin: -120px 0 0 -120px;
   border-radius: 50%; pointer-events: none; z-index: 6;
   background: radial-gradient(circle, #fff6c0 0%, #ffb340 35%, #e0402a 60%, transparent 70%);
@@ -203,3 +210,14 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 
 .debug-info { position: absolute; left: 12px; bottom: 6px; font-size: 12px; opacity: 0.7; z-index: 8; }
 .debug-info a { color: inherit; pointer-events: auto; }
+
+/* Instructions (press I): drawn over every scene */
+.instructions { position: fixed; z-index: 100; }
+.instructions[hidden] { display: none; }
+.instructions .overlay-box { max-width: 640px; text-align: left; line-height: 1.5; }
+.instructions h1 { text-align: center; }
+.instructions .controls { border-collapse: collapse; margin: 16px 0 20px; font-size: 15px; }
+.instructions .controls td { padding: 4px 10px 4px 0; vertical-align: top; }
+.instructions .controls .keys { white-space: nowrap; font-weight: bold; color: #ffcf7a; }
+.instructions button { display: block; margin: 0 auto; }
+.hud .help-hint { font-size: 13px; opacity: 0.6; align-self: center; }
