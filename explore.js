@@ -58,6 +58,7 @@ const Explore = (() => {
   let frameId = null;         // the requestAnimationFrame we're waiting on
   let lastTime = 0;
   let frozen = false;         // true = ignore movement (e.g. during a transition)
+  let fightCountdown = null;  // seconds until a fight starts, or null
   let els = {};               // the room's elements we update every frame
 
   const run = () => Game.run;
@@ -74,7 +75,9 @@ const Explore = (() => {
     }
     held.clear();
     frozen = false;
+    fightCountdown = null;
     renderRoom();
+    if (params.message) showMessage(params.message);
     lastTime = performance.now();
     frameId = requestAnimationFrame(frame);
     window.addEventListener('resize', fitToScreen);
@@ -111,6 +114,12 @@ const Explore = (() => {
   }
 
   function update(dt) {
+    // Counting down to a fight: Max can't move, the room shows for a moment.
+    if (fightCountdown !== null) {
+      fightCountdown -= dt;
+      if (fightCountdown <= 0) { fightCountdown = null; startRoomFight(); }
+      return;
+    }
     if (frozen) return;
     // Turn held keys into a direction, e.g. up + right = (1, -1).
     let dx = 0, dy = 0;
@@ -124,21 +133,34 @@ const Explore = (() => {
     // (the diagonal of a 1x1 square is 1.41 long).
     const len = Math.hypot(dx, dy);
     const step = SPEED * dt;
-    const nx = player.x + (dx / len) * step;
-    const ny = player.y + (dy / len) * step;
-
-    // Try the full move, then only-x, then only-y (sliding along walls).
-    if (canStand(nx, ny)) { player.x = nx; player.y = ny; }
-    else if (canStand(nx, player.y)) player.x = nx;
-    else if (canStand(player.x, ny)) player.y = ny;
+    // Move sideways, then up/down, each separately. If one direction is
+    // blocked the other still works, so Max slides along walls.
+    const blockedX = !moveAxis('x', (dx / len) * step);
+    const blockedY = !moveAxis('y', (dy / len) * step);
+    if (blockedX || blockedY) bumpedInto(blockedX ? dx : 0, blockedY ? dy : 0);
 
     // Past the edge of the room? Then Max walked through a doorway.
     if (player.y < 0) return goThroughDoor('up');
     if (player.y > H) return goThroughDoor('down');
     if (player.x < 0) return goThroughDoor('left');
     if (player.x > W) return goThroughDoor('right');
-    // Also bumping while partly blocked counts (e.g. pressing into a locked door at an angle)
-    if (!canStand(player.x + dx * 4, player.y + dy * 4)) bumpedInto(dx, dy);
+  }
+
+  // Move Max along one axis by `amount` pixels, in small steps of at most
+  // 2 px, stopping just before anything solid. (One big jump could stop
+  // short of a wall, or on a slow computer even jump past a thin one.)
+  // Returns false if something blocked the move.
+  function moveAxis(axis, amount) {
+    if (amount === 0) return true;
+    const steps = Math.ceil(Math.abs(amount) / 2);
+    const part = amount / steps;
+    for (let i = 0; i < steps; i++) {
+      const x = axis === 'x' ? player.x + part : player.x;
+      const y = axis === 'y' ? player.y + part : player.y;
+      if (!canStand(x, y)) return false;
+      player.x = x; player.y = y;
+    }
+    return true;
   }
 
   // ---------- collision ----------
@@ -180,9 +202,44 @@ const Explore = (() => {
     }
   }
 
-  // TODO(step 4): keys and the boss door. For now locked doors just say so.
+  // The throne door opens by itself if Max has a key (and uses it up).
+  // The boss door opens by itself once every fight is cleared (see doorState).
   function onLockedDoor(door) {
+    if (door.kind === 'locked_key' && run().keys > 0) {
+      run().keys -= 1;
+      run().unlocked.push(door.to);
+      renderRoom();                  // redraw: the lock is gone
+      showMessage('Unlocked!');
+      return;
+    }
     showMessage(door.kind === 'locked_key' ? 'Locked: you need a key' : 'Defeat every room first');
+  }
+
+  // ---------- fights ----------
+  const isFightRoom = (room) => room.type === 'fight' || room.type === 'boss';
+
+  // Walking into a fight room you haven't beaten: freeze for half a second
+  // (so you see where you are), then the fight scene takes over.
+  function maybeStartFight() {
+    const room = currentRoom();
+    if (!isFightRoom(room) || run().clearedRooms.includes(room.id)) return;
+    fightCountdown = 0.5;
+    showMessage(ENCOUNTERS[ROOMS[room.id].encounter]?.name || ROOMS[room.id].name);
+  }
+
+  function startRoomFight() {
+    const room = currentRoom();
+    const def = ROOMS[room.id];
+    Game.startFight(def.encounter, (result) => {
+      if (result === 'lost') return Game.goTo('gameover');
+      run().clearedRooms.push(room.id);   // cleared rooms never fight again
+      if (room.type === 'boss') return Game.goTo('ending');
+      const notes = [];
+      if (def.dropsKey) { run().keys += 1; notes.push('+1 key'); }
+      if (allFightsCleared()) notes.push('The boss door is open!');
+      // Back to the same room, with Max where he was when the fight began.
+      Game.goTo('explore', { message: notes.join('  ·  ') });
+    });
   }
 
   // ---------- doors ----------
@@ -227,6 +284,7 @@ const Explore = (() => {
     held.clear();          // stop walking, so you don't walk straight back out
     renderRoom();
     fadeIn();
+    maybeStartFight();
   }
 
   function markVisited(roomId) {
@@ -294,6 +352,7 @@ const Explore = (() => {
   let messageTimer = null;
   let lastMessage = { text: '', time: 0 };
   function showMessage(text) {
+    if (!text) return;
     const now = performance.now();
     if (text === lastMessage.text && now - lastMessage.time < 1200) return;   // don't spam
     lastMessage = { text, time: now };
