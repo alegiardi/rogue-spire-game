@@ -30,6 +30,8 @@ const Explore = (() => {
   const DOOR = 120;           // width of a doorway gap
   const R = 18;               // half of Max's collision box (he's 36 x 36)
   const SPEED = 280;          // walking speed in pixels per second
+  const BOMB_FUSE = 1;        // seconds from dropping a bomb to the bang
+  const BOMB_REACH = 120;     // a bang this close (px) to a cracked wall opens it
 
   // The 4 doorway spots: the middle of each wall.
   const DOOR_POS = {
@@ -59,6 +61,7 @@ const Explore = (() => {
   let lastTime = 0;
   let frozen = false;         // true = ignore movement (e.g. during a transition)
   let fightCountdown = null;  // seconds until a fight starts, or null
+  let bombs = [];             // bombs ticking in this room: { x, y, fuse, el }
   let els = {};               // the room's elements we update every frame
 
   const run = () => Game.run;
@@ -70,6 +73,7 @@ const Explore = (() => {
   function enter(params) {
     if (params.newRun) {
       player = { x: W / 2, y: H / 2 };
+      bombs = [];
       if (!run().visited) run().visited = [];
       markVisited(run().currentRoomId);
     }
@@ -94,6 +98,10 @@ const Explore = (() => {
   function onKeyDown(e) {
     const dir = MOVE_KEYS[e.key.toLowerCase()];
     if (dir) { held.add(dir); e.preventDefault(); }   // preventDefault: arrows won't scroll the page
+    if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) dropBomb();     // holding the key down doesn't drop a stream of bombs
+    }
   }
   function onKeyUp(e) {
     const dir = MOVE_KEYS[e.key.toLowerCase()];
@@ -114,6 +122,7 @@ const Explore = (() => {
   }
 
   function update(dt) {
+    updateBombs(dt);
     // Counting down to a fight: Max can't move, the room shows for a moment.
     if (fightCountdown !== null) {
       fightCountdown -= dt;
@@ -278,6 +287,7 @@ const Explore = (() => {
 
   // Switch to another room. `fromDir` = the wall Max comes in through.
   function enterRoom(roomId, fromDir) {
+    bombs = [];            // a bomb left behind fizzles out (keeps things simple)
     run().currentRoomId = roomId;
     markVisited(roomId);
     player = { ...ENTRY_POS[fromDir] };
@@ -290,6 +300,72 @@ const Explore = (() => {
   function markVisited(roomId) {
     if (!run().visited.includes(roomId)) run().visited.push(roomId);
   }
+
+  // ---------- bombs ----------
+  // A bomb is dropped at Max's feet and goes off after BOMB_FUSE seconds.
+  // If it goes off near a cracked wall, the secret door behind it opens.
+  // Bombs don't hurt Max (keeps things simple).
+  function dropBomb() {
+    if (fightCountdown !== null || frozen) return;
+    if (run().bombs <= 0) return showMessage('No bombs left');
+    run().bombs -= 1;
+    const bomb = { x: player.x, y: player.y + 10, fuse: BOMB_FUSE, el: null };
+    bombs.push(bomb);
+    drawBomb(bomb);
+    onChange();
+  }
+
+  function drawBomb(bomb) {
+    bomb.el = document.createElement('div');
+    bomb.el.className = 'bomb';
+    bomb.el.textContent = '💣';
+    bomb.el.style.transform = `translate(${bomb.x}px, ${bomb.y}px)`;
+    els.room.appendChild(bomb.el);
+  }
+
+  // Each frame: count down every bomb's fuse (using dt, like movement).
+  function updateBombs(dt) {
+    for (const bomb of [...bombs]) {
+      bomb.fuse -= dt;
+      if (bomb.fuse <= 0) {
+        bombs.splice(bombs.indexOf(bomb), 1);
+        explode(bomb);
+      }
+    }
+  }
+
+  function explode(bomb) {
+    bomb.el.remove();
+    const room = currentRoom();
+    let revealed = false;
+    for (const door of room.doors) {
+      if (doorState(room, door) !== 'hidden') continue;
+      // The crack sits in the middle of the wall, at the floor's edge.
+      const crack = {
+        up: { x: W / 2, y: WALL }, down: { x: W / 2, y: H - WALL },
+        left: { x: WALL, y: H / 2 }, right: { x: W - WALL, y: H / 2 },
+      }[door.dir];
+      if (Math.hypot(bomb.x - crack.x, bomb.y - crack.y) <= BOMB_REACH) {
+        run().revealedSecrets.push(door.to);
+        revealed = true;
+      }
+    }
+    if (revealed) {
+      renderRoom();          // redraw: the crack is now a hole
+      bombs.forEach(drawBomb);
+      showMessage('A secret room!');
+      onChange();
+    }
+    // The bang itself: a short CSS animation, removed when it ends.
+    const boom = document.createElement('div');
+    boom.className = 'explosion';
+    boom.style.transform = `translate(${bomb.x}px, ${bomb.y}px)`;
+    els.room.appendChild(boom);
+    boom.addEventListener('animationend', () => boom.remove());
+  }
+
+  // Something the HUD shows changed (bombs, keys...). TODO(step 6): HUD.
+  function onChange() {}
 
   // ---------- drawing ----------
   // The room is drawn once with innerHTML when you enter it. During the game
