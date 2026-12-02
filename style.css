@@ -210,3 +210,14 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 
 .debug-info { position: absolute; left: 12px; bottom: 6px; font-size: 12px; opacity: 0.7; z-index: 8; }
 .debug-info a { color: inherit; pointer-events: auto; }
+
+/* Instructions (press I): drawn over every scene */
+.instructions { position: fixed; z-index: 100; }
+.instructions[hidden] { display: none; }
+.instructions .overlay-box { max-width: 640px; text-align: left; line-height: 1.5; }
+.instructions h1 { text-align: center; }
+.instructions .controls { border-collapse: collapse; margin: 16px 0 20px; font-size: 15px; }
+.instructions .controls td { padding: 4px 10px 4px 0; vertical-align: top; }
+.instructions .controls .keys { white-space: nowrap; font-weight: bold; color: #ffcf7a; }
+.instructions button { display: block; margin: 0 auto; }
+.hud .help-hint { font-size: 13px; opacity: 0.6; align-self: center; }

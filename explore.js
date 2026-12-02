@@ -127,6 +127,7 @@ const Explore = (() => {
   }
 
   function update(dt) {
+    if (Game.paused) return;   // instructions are open: everything waits (bomb fuses too)
     updateBombs(dt);
     // Counting down to a fight: Max can't move, the room shows for a moment.
     if (fightCountdown !== null) {

@@ -29,6 +29,7 @@ const Hud = (() => {
       <div class="counters">
         <span title="Bombs (E or Space)">💣 ${run.bombs}</span>
         <span title="Keys">🔑 ${run.keys}</span>
+        <span class="help-hint">I: instructions</span>
       </div>`;
   }
 
