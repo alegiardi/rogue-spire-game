@@ -1,14 +1,19 @@
 // =============================================================
-// UI: draws the fight on screen and handles clicks.
+// UI: the fight scene. Draws the fight on screen and handles input.
 // =============================================================
 // Approach: after anything happens, we redraw everything from `state`
 // (like a tiny React without the library). Simple, and fast enough here.
+//
+// game.js starts a fight with UI.startFight(encounterId, run, onEnd).
+// The fight uses the run's deck and health; when the player clicks
+// "Continue" after winning or losing, we call onEnd('won' | 'lost', player).
 
 const UI = (() => {
-  const root = document.getElementById('game');
   let state = null;
   let selectedCardUid = null;      // an attack waiting for you to click an enemy
-  let encounterId = 'living_room';
+  let encounterId = null;
+  let run = null;                  // the run this fight belongs to (from game.js)
+  let onEnd = null;                // what to call when the fight is over
   const DEFAULT_HITBOX = { width: 140, height: 140 };
 
   const STATUS_INFO = {
@@ -19,12 +24,33 @@ const UI = (() => {
   };
 
   // ---------- starting ----------
-  function newFight() {
-    state = Engine.startCombat(encounterId, STARTING_DECK, {
-      hp: PLAYER.maxHp, maxHp: PLAYER.maxHp, soulHp: PLAYER.startingSoulHp,
+  // The fight is a scene: game.js shows it and sends it the keyboard.
+  const root = Game.addScene('fight', {
+    enter(params) { startFight(params.encounterId, params.run, params.onEnd); },
+    onKeyDown,
+  });
+
+  function startFight(newEncounterId, newRun, newOnEnd) {
+    encounterId = newEncounterId;
+    run = newRun;
+    onEnd = newOnEnd;
+    state = Engine.startCombat(encounterId, run.deck, {
+      hp: run.hp, maxHp: run.maxHp, soulHp: run.soulHp,
     });
     selectedCardUid = null;
     render();
+  }
+
+  // Debug: restart the fight (or switch encounter) with the run's current health.
+  function restartFight() {
+    startFight(encounterId, run, onEnd);
+  }
+
+  // The fight is over and the player clicked Continue: hand control back.
+  function finishFight() {
+    if (!state.result) return;
+    const p = state.player;
+    onEnd(state.result, { hp: p.hp, soulHp: p.soulHp });
   }
 
   // ---------- input ----------
@@ -106,21 +132,24 @@ const UI = (() => {
     const enemyEl = e.target.closest('[data-enemy]');
     if (enemyEl) return onEnemyClick(enemyEl.dataset.enemy);
     if (e.target.closest('#end-turn')) return onEndTurn();
-    if (e.target.closest('[data-action="restart"]')) return newFight();
+    if (e.target.closest('[data-action="restart"]')) return restartFight();
+    if (e.target.closest('[data-action="continue"]')) return finishFight();
   });
 
   root.addEventListener('change', (e) => {
     if (e.target.id === 'encounter-select') {
       encounterId = e.target.value;
-      newFight();
+      restartFight();
     }
   });
 
-  document.addEventListener('keydown', (e) => {
+  // Only called while the fight is the active scene (game.js decides).
+  function onKeyDown(e) {
     if (Drag.isDragging()) return;
+    if (state.result && e.key === 'Enter') return finishFight();
     if (e.key === 'e' || e.key === 'E') onEndTurn();
     if (e.key === 'Escape') { selectedCardUid = null; render(); }
-  });
+  }
 
   // ---------- drawing helpers ----------
   function heartsHtml(p) {
@@ -204,7 +233,7 @@ const UI = (() => {
         <div class="overlay-box">
           <h1>${won ? 'Victory!' : 'You died'}</h1>
           <p>${won ? 'Room cleared. (Card rewards come in a later step.)' : 'The basement claims another victim.'}</p>
-          <button data-action="restart">${won ? 'Fight again' : 'Try again'}</button>
+          <button data-action="continue">Continue</button>
         </div>
       </div>`;
   }
@@ -216,12 +245,16 @@ const UI = (() => {
       .map(([id, enc]) => `<option value="${id}" ${id === encounterId ? 'selected' : ''}>${enc.name}</option>`)
       .join('');
 
-    root.innerHTML = `
+    // The test-fight bar only shows in debug mode (index.html?debug)
+    const devBar = Game.DEBUG ? `
       <div class="dev-bar">
         Test fight: <select id="encounter-select">${options}</select>
         <button data-action="restart">Restart fight</button>
         <span class="hint">Shortcuts: E = end turn, Esc = cancel target</span>
-      </div>
+      </div>` : '';
+
+    root.innerHTML = `
+      ${devBar}
 
       <div class="arena">
         <div class="player">
@@ -254,7 +287,5 @@ const UI = (() => {
     `;
   }
 
-  return { newFight };
+  return { startFight: (id, r, cb) => Game.goTo('fight', { encounterId: id, run: r, onEnd: cb }) };
 })();
-
-UI.newFight();

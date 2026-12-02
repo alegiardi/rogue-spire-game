@@ -12,6 +12,11 @@ window.PLAYER = {
   handSize: 5,        // cards drawn at the start of each turn
   maxHandSize: 10,    // extra draws are skipped past this
   hitbox: { width: 140, height: 140 }, // where Defend & other self cards are dropped
+  startingBombs: 3,   // bombs Max starts each run with (they open secret rooms)
+
+  // Debug mode for testing: shows test tools on screen.
+  // You can also turn it on without editing this file by opening index.html?debug
+  DEBUG: false,
 };
 
 // The deck Max starts the run with. Use card ids from data/cards.js.

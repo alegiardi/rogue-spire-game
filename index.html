@@ -16,6 +16,10 @@
   <script src="data/enemies.js"></script>
   <script src="engine.js"></script>
   <script src="drag.js"></script>
-  <script src="ui.js"></script>
+  <script src="game.js"></script>   <!-- scene manager: must come before the scenes -->
+  <script src="ui.js"></script>     <!-- the fight scene -->
+
+  <!-- Everything is loaded: start the first run. -->
+  <script>Game.newRun();</script>
 </body>
 </html>
