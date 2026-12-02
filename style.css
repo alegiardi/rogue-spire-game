@@ -132,6 +132,10 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .room.type-secret .room-floor { background: #3f4a5e; }
 
 /* Max: positioned by explore.js with translate(x, y); the negative margins centre him on that point */
+/* Max's picture: its bottom-centre sits on his (x, y) point, so his feet stand there
+   (translate -50% -100% moves the box left by half its width and up by its full height) */
+.sprite.max { translate: -50% -100%; margin: 18px 0 0 0; }
+.sprite.max img { display: block; }
 .sprite { position: absolute; left: 0; top: 0; font-size: 44px; line-height: 1;
   margin: -26px 0 0 -22px; pointer-events: none; z-index: 5; }
 
@@ -221,3 +225,13 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .instructions .controls .keys { white-space: nowrap; font-weight: bold; color: #ffcf7a; }
 .instructions button { display: block; margin: 0 auto; }
 .hud .help-hint { font-size: 13px; opacity: 0.6; align-self: center; }
+
+/* Max caught in a blast: a quick red flash (uses filter, because transform is his position) */
+.sprite.hurt { animation: hurt-flash 0.5s; }
+@keyframes hurt-flash {
+  0%, 50% { filter: drop-shadow(0 0 8px #ff2a2a) sepia(1) saturate(6) hue-rotate(-30deg); }
+  25%, 100% { filter: none; }
+}
+
+/* Pixel art (Max's picture): keep the pixels sharp when it's drawn bigger */
+.pixel-art { image-rendering: pixelated; vertical-align: bottom; }

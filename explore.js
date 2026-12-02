@@ -375,7 +375,8 @@ const Explore = (() => {
   // ---------- bombs ----------
   // A bomb is dropped next to Max (on the side he faces) and goes off there after BOMB_FUSE seconds.
   // If it goes off near a cracked wall, the secret door behind it opens.
-  // Bombs don't hurt Max (keeps things simple).
+  // If Max is still within PLAYER.bombBlastRadius when it goes off, he loses
+  // PLAYER.bombDamage HP (soul hearts first), so drop it and walk away!
   function dropBomb() {
     if (fightCountdown !== null || frozen) return;
     if (run().bombs <= 0) return showMessage('No bombs left');
@@ -396,6 +397,26 @@ const Explore = (() => {
   }
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  // Max takes damage outside a fight. Like in fights, blue soul hearts go first.
+  function hurtMax(amount) {
+    const r = run();
+    if (r.hp <= 0) return;   // already out of hearts (e.g. two bombs at once)
+    const fromSoul = Math.min(r.soulHp, amount);
+    r.soulHp -= fromSoul;
+    r.hp = Math.max(0, r.hp - (amount - fromSoul));
+    drawHud();
+    // Flash Max red. Removing then re-adding the class restarts the animation.
+    els.max.classList.remove('hurt');
+    els.max.offsetWidth;
+    els.max.classList.add('hurt');
+    if (r.hp > 0) return showMessage('Ouch! −1 heart');
+    // Out of hearts: freeze, give the player a moment to see it, then game over.
+    showMessage('Blown up!');
+    frozen = true;
+    held.clear();
+    setTimeout(() => { if (Game.run === r) Game.goTo('gameover'); }, 900);
+  }
 
   function drawBomb(bomb) {
     bomb.el = document.createElement('div');
@@ -438,6 +459,10 @@ const Explore = (() => {
       showMessage('A secret room!');
       onChange();
     }
+    // Too close? The blast hurts Max.
+    if (Math.hypot(player.x - bomb.x, player.y - bomb.y) <= PLAYER.bombBlastRadius) {
+      hurtMax(PLAYER.bombDamage);
+    }
     // The bang itself: a short CSS animation, removed when it ends.
     const boom = document.createElement('div');
     boom.className = 'explosion';
@@ -470,7 +495,7 @@ const Explore = (() => {
           <div class="room-floor">${art === 'ok' ? '' : `<div class="room-name">${def.name}</div>`}</div>
           ${room.doors.map((d) => doorHtml(room, d)).join('')}
           ${features.map((f) => `<div class="feature" style="transform:translate(${f.x}px, ${f.y}px)">${f.html}</div>`).join('')}
-          <div class="sprite max">🧑</div>
+          <div class="sprite max">${Hud.playerArtHtml(PLAYER.imageScale)}</div>
           <div class="hud"></div>
           <div class="minimap"></div>
           <div class="message"></div>
