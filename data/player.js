@@ -13,6 +13,8 @@ window.PLAYER = {
   maxHandSize: 10,    // extra draws are skipped past this
   hitbox: { width: 140, height: 140 }, // where Defend & other self cards are dropped
   startingBombs: 3,   // bombs Max starts each run with (they open secret rooms)
+  bombDamage: 10,     // HP Max loses if he's caught in a bomb's blast (10 = 1 heart)
+  bombBlastRadius: 90, // how close (in pixels) Max must be to a bomb to get hurt
 
   // Debug mode for testing: shows test tools on screen.
   // You can also turn it on without editing this file by opening index.html?debug

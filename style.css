@@ -221,3 +221,10 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .instructions .controls .keys { white-space: nowrap; font-weight: bold; color: #ffcf7a; }
 .instructions button { display: block; margin: 0 auto; }
 .hud .help-hint { font-size: 13px; opacity: 0.6; align-self: center; }
+
+/* Max caught in a blast: a quick red flash (uses filter, because transform is his position) */
+.sprite.hurt { animation: hurt-flash 0.5s; }
+@keyframes hurt-flash {
+  0%, 50% { filter: drop-shadow(0 0 8px #ff2a2a) sepia(1) saturate(6) hue-rotate(-30deg); }
+  25%, 100% { filter: none; }
+}

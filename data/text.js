@@ -16,7 +16,7 @@ window.INSTRUCTIONS = {
   ],
   controls: [
     ['Arrow keys / WASD', 'Walk'],
-    ['E or Space', 'Drop a bomb (bomb cracked walls to find secret rooms)'],
+    ['E or Space', 'Drop a bomb (bomb cracked walls to find secret rooms). Stand back: the blast costs a heart!'],
     ['In a fight', 'Drag or click cards to play them, E to end your turn'],
     ['I', 'Open or close these instructions'],
   ],
