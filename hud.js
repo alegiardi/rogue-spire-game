@@ -23,10 +23,10 @@ const Hud = (() => {
   }
 
   // ---------- Max's picture ----------
-  // An <img> of PLAYER.image, scaled up by PLAYER.imageScale with crisp
-  // pixels. If the file can't be loaded, it swaps itself for the 🧑 emoji.
-  function playerArtHtml() {
-    const s = PLAYER.imageScale || 1;
+  // An <img> of PLAYER.image, scaled up `scale` times with crisp pixels.
+  // If the file can't be loaded, it swaps itself for the 🧑 emoji.
+  function playerArtHtml(scale) {
+    const s = scale || 1;
     return `<img class="pixel-art" src="${PLAYER.image}" alt="Max"
       style="width:${40 * s}px;height:${56 * s}px"
       onload="this.style.width=this.naturalWidth*${s}+'px';this.style.height=this.naturalHeight*${s}+'px'"
