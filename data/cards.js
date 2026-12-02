@@ -21,6 +21,9 @@
 //           vulnerable (take 50% more), tipsy (draw 1 fewer card next turn)
 //
 // Powers are used up for the rest of the fight once played.
+//
+//   special  - optional. 'throne' = one of Simba's special cards: each run,
+//              Simba holds ONE of them (picked at random) in the throne room.
 
 window.CARDS = {
   // ---------- Starting cards ----------
@@ -66,6 +69,27 @@ window.CARDS = {
     text: 'Gain 2 Strength.',
     flavour: "You've got this, babe.",
     effects: [{ type: 'buff', status: 'strength', amount: 2 }],
+  },
+
+  // ---------- Simba's special cards (placeholders, rename freely) ----------
+  // TODO(content): real special cards.
+  zoomies: {
+    name: 'Midnight Zoomies', cost: 1, type: 'attack', target: 'enemy', special: 'throne',
+    text: 'Deal 4 damage 3 times.',
+    flavour: '3 a.m. is the best time to run.',
+    effects: [{ type: 'damage', amount: 4, times: 3 }],
+  },
+  cat_nap: {
+    name: 'Cat Nap', cost: 1, type: 'skill', target: 'self', special: 'throne',
+    text: 'Gain 12 Block. Draw 1 card.',
+    flavour: 'Do not disturb.',
+    effects: [{ type: 'block', amount: 12 }, { type: 'draw', amount: 1 }],
+  },
+  royal_purr: {
+    name: 'Royal Purr', cost: 1, type: 'power', target: 'self', special: 'throne',
+    text: 'Gain 3 Strength.',
+    flavour: 'His Majesty approves.',
+    effects: [{ type: 'buff', status: 'strength', amount: 3 }],
   },
 
   // ---------- Status cards (enemies put these in your deck) ----------

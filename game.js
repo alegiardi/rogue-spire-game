@@ -69,7 +69,13 @@ const Game = (() => {
     return Math.floor(Math.random() * 2 ** 32);   // any whole number works
   }
 
-  function newRun(seed = randomSeed()) {
+  // index.html?seed=123 replays that seed's floor (first run only).
+  const urlSeed = new URLSearchParams(location.search).get('seed');
+  let firstRun = true;
+
+  function newRun(seed) {
+    if (seed === undefined) seed = firstRun && urlSeed ? Number(urlSeed) >>> 0 : randomSeed();
+    firstRun = false;
     run = {
       seed,                          // the map is built from this number
       hp: PLAYER.maxHp,
@@ -84,9 +90,20 @@ const Game = (() => {
       clearedRooms: [],              // fight room ids beaten this run
       unlocked: [],                  // locked rooms opened with a key (the throne)
       revealedSecrets: [],           // secret room ids bombed open
+      throneCard: pickThroneCard(seed), // the special card Simba holds this run
+      taken: [],                     // one-off rewards already collected ('throne', 'angel')
     };
     if (DEBUG) console.log(`New run, seed ${seed}\n` + Floor.toText(run.map), run);
     goTo('explore', { newRun: true });
+  }
+
+  // Simba holds one of the cards marked special: 'throne' in data/cards.js.
+  // Picked from the seed, so replaying a seed gives the same card.
+  function pickThroneCard(seed) {
+    const ids = Object.keys(CARDS).filter((id) => CARDS[id].special === 'throne');
+    if (ids.length === 0) throw new Error("No cards with special: 'throne'. Check data/cards.js");
+    const rng = Floor.mulberry32(seed ^ 0x51ba);   // a different stream than the map's
+    return ids[Math.floor(rng() * ids.length)];
   }
 
   // Start a card fight using the run's deck and health.

@@ -62,6 +62,7 @@ const Explore = (() => {
   let frozen = false;         // true = ignore movement (e.g. during a transition)
   let fightCountdown = null;  // seconds until a fight starts, or null
   let bombs = [];             // bombs ticking in this room: { x, y, fuse, el }
+  let features = [];          // things in this room Max can walk up to (Simba, a soul heart...)
   let els = {};               // the room's elements we update every frame
 
   const run = () => Game.run;
@@ -147,6 +148,8 @@ const Explore = (() => {
     const blockedX = !moveAxis('x', (dx / len) * step);
     const blockedY = !moveAxis('y', (dy / len) * step);
     if (blockedX || blockedY) bumpedInto(blockedX ? dx : 0, blockedY ? dy : 0);
+
+    checkFeatures();
 
     // Past the edge of the room? Then Max walked through a doorway.
     if (player.y < 0) return goThroughDoor('up');
@@ -301,6 +304,68 @@ const Explore = (() => {
     if (!run().visited.includes(roomId)) run().visited.push(roomId);
   }
 
+  // ---------- special rooms: things to walk up to ----------
+  // Each special room can have "features": something drawn at (x, y) that
+  // does something when Max walks within `reach` pixels of it.
+  //   throne: Simba holding this run's special card -> card joins the deck
+  //   angel:  a blue soul heart -> +1 soul heart
+  //   devil:  the devil (placeholder) -> a message
+  // Each reward can only be taken once per run (run.taken).
+  function featuresFor(room) {
+    const r = run();
+    const def = ROOMS[room.id];
+    const mid = { x: W / 2, y: H / 2 + 20 };
+    if (room.type === 'throne') {
+      const card = { id: r.throneCard, ...CARDS[r.throneCard] };
+      const hasCard = !r.taken.includes('throne');
+      return [{
+        ...mid, reach: 80,
+        // TODO(content): art/simba.png instead of the emoji
+        html: `<div class="simba">
+            ${hasCard ? `<div class="held-card">${UI.cardFaceHtml(card)}</div>` : ''}
+            <div class="feature-art">🐱</div><div class="feature-label">Simba</div>
+          </div>`,
+        onTouch: hasCard ? () => {
+          r.deck.push(r.throneCard);
+          r.taken.push('throne');
+          showMessage(`Added to your deck: ${card.name}`);
+          return true;   // true = redraw the room (the card is gone)
+        } : null,
+      }];
+    }
+    if (room.type === 'secret' && def.secret === 'angel') {
+      // TODO(content): real angel items. Placeholder: +1 soul heart.
+      const list = [{ x: W / 2, y: H / 2 - 60, reach: 0,
+        html: '<div class="feature-art">😇</div><div class="feature-label">Alessia</div>' }];
+      if (!r.taken.includes('angel')) {
+        list.push({ x: W / 2, y: H / 2 + 70, reach: 50,
+          html: '<div class="feature-art small pulse">💙</div>',
+          onTouch: () => {
+            r.soulHp += PLAYER.hpPerHeart;
+            r.taken.push('angel');
+            showMessage('An angel smiles at you  ·  +1 soul heart');
+            return true;
+          } });
+      }
+      return list;
+    }
+    if (room.type === 'secret' && def.secret === 'devil') {
+      // TODO(content): the devil's deals (an item that costs a heart).
+      return [{ x: W / 2, y: H / 2 - 20, reach: 90,
+        html: '<div class="feature-art">😈</div><div class="feature-label">The devil</div>',
+        onTouch: () => { showMessage("The devil's deals are coming soon"); return false; } }];
+    }
+    return [];
+  }
+
+  function checkFeatures() {
+    for (const f of features) {
+      if (!f.onTouch) continue;
+      if (Math.hypot(player.x - f.x, player.y - f.y) > f.reach) continue;
+      if (f.onTouch()) { renderRoom(); return; }
+    }
+  }
+
   // ---------- bombs ----------
   // A bomb is dropped at Max's feet and goes off after BOMB_FUSE seconds.
   // If it goes off near a cracked wall, the secret door behind it opens.
@@ -380,16 +445,19 @@ const Explore = (() => {
     const room = currentRoom();
     const def = ROOMS[room.id];
     const art = artStatus(def.image);
+    features = featuresFor(room);
     root.innerHTML = `
       <div class="room-wrap">
         <div class="room type-${room.type} ${art === 'ok' ? 'has-art' : ''}"
              style="${art === 'ok' ? `background-image:url('art/${def.image}')` : ''}">
           <div class="room-floor">${art === 'ok' ? '' : `<div class="room-name">${def.name}</div>`}</div>
           ${room.doors.map((d) => doorHtml(room, d)).join('')}
+          ${features.map((f) => `<div class="feature" style="transform:translate(${f.x}px, ${f.y}px)">${f.html}</div>`).join('')}
           <div class="sprite max">🧑</div>
           <div class="hud"></div>
           <div class="minimap"></div>
           <div class="message"></div>
+          ${Game.DEBUG ? `<div class="debug-info">seed ${run().seed} · ${room.id} · <a href="?debug&seed=${run().seed}">replay seed</a></div>` : ''}
           <div class="fade"></div>
         </div>
       </div>`;

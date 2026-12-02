@@ -28,6 +28,7 @@ const UI = (() => {
   const root = Game.addScene('fight', {
     enter(params) { startFight(params.encounterId, params.run, params.onEnd); },
     onKeyDown,
+    onKeyUp,
   });
 
   function startFight(newEncounterId, newRun, newOnEnd) {
@@ -38,6 +39,7 @@ const UI = (() => {
       hp: run.hp, maxHp: run.maxHp, soulHp: run.soulHp,
     });
     selectedCardUid = null;
+    debugKeyHeld = false;
     render();
   }
 
@@ -129,6 +131,7 @@ const UI = (() => {
   // working even though we replace the HTML on every render.
   // (Clicks on cards are handled by drag.js as "taps".)
   root.addEventListener('click', (e) => {
+    if (Game.DEBUG && debugKeyHeld) return debugWin();
     const enemyEl = e.target.closest('[data-enemy]');
     if (enemyEl) return onEnemyClick(enemyEl.dataset.enemy);
     if (e.target.closest('#end-turn')) return onEndTurn();
@@ -145,10 +148,24 @@ const UI = (() => {
 
   // Only called while the fight is the active scene (game.js decides).
   function onKeyDown(e) {
+    if (e.key === 'c' || e.key === 'C') debugKeyHeld = true;
     if (Drag.isDragging()) return;
     if (state.result && e.key === 'Enter') return finishFight();
     if (e.key === 'e' || e.key === 'E') onEndTurn();
     if (e.key === 'Escape') { selectedCardUid = null; render(); }
+  }
+  function onKeyUp(e) {
+    if (e.key === 'c' || e.key === 'C') debugKeyHeld = false;
+  }
+
+  // Debug mode: hold C and click anywhere to win the fight instantly.
+  let debugKeyHeld = false;
+  function debugWin() {
+    if (!state || state.result) return;
+    state.enemies.forEach((enemy) => { enemy.hp = 0; });
+    state.result = 'won';
+    state.log.push('(debug) Instant win.');
+    render();
   }
 
   // ---------- drawing helpers ----------
@@ -205,8 +222,13 @@ const UI = (() => {
   function cardHtml(card) {
     const playable = Engine.canPlay(state, card);
     const selected = card.uid === selectedCardUid;
+    return cardFaceHtml(card, `${playable ? '' : 'unplayable'} ${selected ? 'selected' : ''}`, `data-card="${card.uid}"`);
+  }
+
+  // Just the look of a card. Also used outside fights (Simba's card).
+  function cardFaceHtml(card, classes = '', attrs = '') {
     return `
-      <div class="card type-${card.type} ${playable ? '' : 'unplayable'} ${selected ? 'selected' : ''}" data-card="${card.uid}">
+      <div class="card type-${card.type} ${classes}" ${attrs}>
         <div class="cost">${card.cost ?? ''}</div>
         <div class="card-name">${card.name}</div>
         <div class="card-type">${card.type}</div>
@@ -240,7 +262,8 @@ const UI = (() => {
       <div class="dev-bar">
         Test fight: <select id="encounter-select">${options}</select>
         <button data-action="restart">Restart fight</button>
-        <span class="hint">Shortcuts: E = end turn, Esc = cancel target</span>
+        <span>Seed ${run.seed}</span>
+        <span class="hint">Shortcuts: E = end turn, Esc = cancel target, C + click = win (debug)</span>
       </div>` : '';
 
     root.innerHTML = `
@@ -277,5 +300,8 @@ const UI = (() => {
     `;
   }
 
-  return { startFight: (id, r, cb) => Game.goTo('fight', { encounterId: id, run: r, onEnd: cb }) };
+  return {
+    startFight: (id, r, cb) => Game.goTo('fight', { encounterId: id, run: r, onEnd: cb }),
+    cardFaceHtml,
+  };
 })();

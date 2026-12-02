@@ -186,3 +186,20 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .mm-room.seen { border: 2px solid #a89a8a; background: rgba(0, 0, 0, 0.3); line-height: 10px; }
 .mm-room.visited { background: #a89a8a; }
 .mm-room.current { background: #fff3dc; box-shadow: 0 0 6px #fff3dc; }
+
+/* Special room features (Simba, angel, devil): centred on their (x, y) */
+.feature { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; }
+.feature > * { position: absolute; left: 0; top: 0; translate: -50% -50%; }
+.feature .simba { display: flex; flex-direction: column; align-items: center; }
+.feature-art { font-size: 64px; line-height: 1; text-align: center; }
+.feature-art.small { font-size: 40px; }
+.feature-label { font-size: 14px; opacity: 0.7; text-align: center; white-space: nowrap; }
+.feature > .feature-label { translate: -50% 40px; }
+.held-card { animation: float 1.6s ease-in-out infinite alternate; margin-bottom: -20px; }
+.held-card .card { scale: 0.7; transform-origin: bottom center; cursor: default; }
+@keyframes float { to { translate: 0 -8px; } }
+.pulse { animation: pulse 0.9s ease-in-out infinite alternate; }
+@keyframes pulse { to { scale: 1.15; } }
+
+.debug-info { position: absolute; left: 12px; bottom: 6px; font-size: 12px; opacity: 0.7; z-index: 8; }
+.debug-info a { color: inherit; pointer-events: auto; }
