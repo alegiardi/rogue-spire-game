@@ -94,14 +94,15 @@ This is essential for Alessia (and you) to test quickly without playing every fi
 After each step, tell Alessia in plain words what was built, how to test it (exact steps) and what success looks like.
 
 ## Playthrough checklist (done = all true)
-- [ ] New run starts in the safe start room with 5 hearts, 3 bombs, 0 keys
-- [ ] Arrow keys and WASD both move; Max can't walk through walls or locked doors
-- [ ] Entering each fight room starts the correct encounter; re-entering after winning doesn't
-- [ ] The nearest fight is the Sandwich and the furthest is Camping (check a few seeds in debug)
-- [ ] The throne is ≤ 2 rooms from the start, locked until the Cover Thief's key, and Simba's card joins the deck and shows up in later fights
-- [ ] The boss door stays locked until all 5 fights are cleared
-- [ ] A bomb next to the cracked wall reveals the secret door; a bomb elsewhere doesn't; you can't bomb with 0 bombs
-- [ ] The minimap never shows secret rooms before they're revealed (outside debug)
-- [ ] Health carries over between fights; losing a fight → game over → "Try again" starts a fresh run
-- [ ] Beating the boss → ending placeholder → "Play again" works
-- [ ] No console errors at any point
+All checked on 2026-12-02 (browser playthroughs + both Node tests at `problems: 0`).
+- [x] New run starts in the safe start room with 5 hearts, 3 bombs, 0 keys
+- [x] Arrow keys and WASD both move; Max can't walk through walls or locked doors
+- [x] Entering each fight room starts the correct encounter; re-entering after winning doesn't
+- [x] The nearest fight is the Sandwich and the furthest is Camping (check a few seeds in debug)
+- [x] The throne is ≤ 2 rooms from the start, locked until the Cover Thief's key, and Simba's card joins the deck and shows up in later fights
+- [x] The boss door stays locked until all 5 fights are cleared
+- [x] A bomb next to the cracked wall reveals the secret door; a bomb elsewhere doesn't; you can't bomb with 0 bombs
+- [x] The minimap never shows secret rooms before they're revealed (outside debug)
+- [x] Health carries over between fights; losing a fight → game over → "Try again" starts a fresh run
+- [x] Beating the boss → ending placeholder → "Play again" works
+- [x] No console errors at any point

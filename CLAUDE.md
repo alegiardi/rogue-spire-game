@@ -22,6 +22,12 @@ A personal gift game Alessia is making for her boyfriend Max. It mixes **The Bin
 | `ui.js` | Draws the fight from `state` (re-renders via innerHTML after every action) and handles input. |
 | `drag.js` | Card drag-and-drop with pointer events + canvas motion trail. Knows nothing about rules; ui.js passes callbacks. |
 | `style.css` | All styling. |
+| `data/rooms.js` | Content: the floor's rooms (type, art, encounter, rank, dropsKey, secret). |
+| `map.js` | `Floor`: seeded floor generator (mulberry32). Pure logic, no DOM. |
+| `game.js` | `Game`: scene manager (only the active scene gets keys) + run state (`Game.run`). Must load before scenes. |
+| `hud.js` | `Hud`: hearts, explore stats and minimap HTML, shared by scenes. |
+| `explore.js` | `Explore`: the room view, rAF loop with delta time, collision, doors, bombs, special-room features. |
+| `tests/map_test.js` | `node tests/map_test.js`: 10,000 seeds, checks every map rule. Must print `problems: 0`. |
 | `tests/sim.js` | Headless Node test: `node tests/sim.js` plays thousands of random fights and checks invariants. Must print `problems: 0`. |
 
 Principles:
@@ -33,7 +39,8 @@ Principles:
 ## How to run and test
 - Run: `open index.html` (or double-click). Reload with Cmd+R after edits.
 - Errors: browser console (Cmd+Option+J in Chrome).
-- `node tests/sim.js` after any change to `engine.js` or the data files.
+- `node tests/sim.js` after any change to `engine.js` or the data files; `node tests/map_test.js` after changes to `map.js` or `data/rooms.js`.
+- Debug: `index.html?debug` (seed, full minimap, test-fight bar, hold C + click = win fight), `&seed=N` replays a floor.
 - Always tell Alessia exactly how to test each change and what success looks like.
 
 ## Git
