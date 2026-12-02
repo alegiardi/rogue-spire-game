@@ -12,6 +12,12 @@ window.PLAYER = {
   handSize: 5,        // cards drawn at the start of each turn
   maxHandSize: 10,    // extra draws are skipped past this
   hitbox: { width: 140, height: 140 }, // where Defend & other self cards are dropped
+
+  // Max's picture, used when walking around and in fights.
+  // If the file is missing, a 🧑 emoji is shown instead.
+  image: 'characters/max_wizard.png',
+  imageScale: 2,      // pixel art is drawn this many times bigger. Whole numbers
+                      // (1, 2, 3) keep the pixels crisp and square.
   startingBombs: 3,   // bombs Max starts each run with (they open secret rooms)
   bombDamage: 10,     // HP Max loses if he's caught in a bomb's blast (10 = 1 heart)
   bombBlastRadius: 90, // how close (in pixels) Max must be to a bomb to get hurt

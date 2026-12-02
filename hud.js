@@ -22,6 +22,17 @@ const Hud = (() => {
     return html;
   }
 
+  // ---------- Max's picture ----------
+  // An <img> of PLAYER.image, scaled up by PLAYER.imageScale with crisp
+  // pixels. If the file can't be loaded, it swaps itself for the 🧑 emoji.
+  function playerArtHtml() {
+    const s = PLAYER.imageScale || 1;
+    return `<img class="pixel-art" src="${PLAYER.image}" alt="Max"
+      style="width:${40 * s}px;height:${56 * s}px"
+      onload="this.style.width=this.naturalWidth*${s}+'px';this.style.height=this.naturalHeight*${s}+'px'"
+      onerror="this.replaceWith('🧑')">`;
+  }
+
   // ---------- the exploring HUD: hearts, bombs, keys ----------
   function statsHtml(run) {
     return `
@@ -80,5 +91,5 @@ const Hud = (() => {
     return `<div class="minimap-grid" style="width:${width}px;height:${height}px">${cells}</div>`;
   }
 
-  return { heartsHtml, statsHtml, minimapHtml };
+  return { heartsHtml, playerArtHtml, statsHtml, minimapHtml };
 })();

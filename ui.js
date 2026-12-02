@@ -274,7 +274,7 @@ const UI = (() => {
           <div class="hearts" title="${p.hp}/${p.maxHp} HP">${Hud.heartsHtml(p)}</div>
           <div class="hp-text">${p.hp}/${p.maxHp}${p.soulHp ? ` + ${p.soulHp} soul` : ''}</div>
           <div class="hitbox" style="width:${PLAYER.hitbox.width}px;height:${PLAYER.hitbox.height}px">
-            <div class="player-art">🧑</div>
+            <div class="player-art">${Hud.playerArtHtml()}</div>
           </div>
           <div class="statuses">${p.block ? `<span class="status block">🛡️ ${p.block}</span>` : ''}${statusesHtml(p)}</div>
         </div>

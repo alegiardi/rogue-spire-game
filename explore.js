@@ -495,7 +495,7 @@ const Explore = (() => {
           <div class="room-floor">${art === 'ok' ? '' : `<div class="room-name">${def.name}</div>`}</div>
           ${room.doors.map((d) => doorHtml(room, d)).join('')}
           ${features.map((f) => `<div class="feature" style="transform:translate(${f.x}px, ${f.y}px)">${f.html}</div>`).join('')}
-          <div class="sprite max">🧑</div>
+          <div class="sprite max">${Hud.playerArtHtml()}</div>
           <div class="hud"></div>
           <div class="minimap"></div>
           <div class="message"></div>
