@@ -152,17 +152,7 @@ const UI = (() => {
   }
 
   // ---------- drawing helpers ----------
-  function heartsHtml(p) {
-    const per = PLAYER.hpPerHeart;
-    const heart = (value, soul) => {
-      const kind = value >= per ? 'full' : value > 0 ? 'half' : 'empty';
-      return `<span class="heart ${kind}${soul ? ' soul' : ''}">♥</span>`;
-    };
-    let html = '';
-    for (let i = 0; i < Math.ceil(p.maxHp / per); i++) html += heart(p.hp - i * per, false);
-    for (let i = 0; i < Math.ceil(p.soulHp / per); i++) html += heart(p.soulHp - i * per, true);
-    return html;
-  }
+  // (The hearts are drawn by hud.js, shared with the exploring screen.)
 
   function statusesHtml(c) {
     return Object.entries(c.statuses)
@@ -258,7 +248,7 @@ const UI = (() => {
 
       <div class="arena">
         <div class="player">
-          <div class="hearts" title="${p.hp}/${p.maxHp} HP">${heartsHtml(p)}</div>
+          <div class="hearts" title="${p.hp}/${p.maxHp} HP">${Hud.heartsHtml(p)}</div>
           <div class="hp-text">${p.hp}/${p.maxHp}${p.soulHp ? ` + ${p.soulHp} soul` : ''}</div>
           <div class="hitbox" style="width:${PLAYER.hitbox.width}px;height:${PLAYER.hitbox.height}px">
             <div class="player-art">🧑</div>

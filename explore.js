@@ -217,7 +217,7 @@ const Explore = (() => {
     if (door.kind === 'locked_key' && run().keys > 0) {
       run().keys -= 1;
       run().unlocked.push(door.to);
-      renderRoom();                  // redraw: the lock is gone
+      renderRoom();                  // redraw: the lock is gone (and the HUD's key count)
       showMessage('Unlocked!');
       return;
     }
@@ -364,8 +364,14 @@ const Explore = (() => {
     boom.addEventListener('animationend', () => boom.remove());
   }
 
-  // Something the HUD shows changed (bombs, keys...). TODO(step 6): HUD.
-  function onChange() {}
+  // Something the HUD shows changed (bombs, keys...): redraw it.
+  function onChange() { drawHud(); }
+
+  // The HUD (hearts, bombs, keys) and minimap are drawn by hud.js.
+  function drawHud() {
+    els.hud.innerHTML = Hud.statsHtml(run());
+    els.minimap.innerHTML = Hud.minimapHtml(run(), Game.DEBUG);
+  }
 
   // ---------- drawing ----------
   // The room is drawn once with innerHTML when you enter it. During the game
@@ -381,6 +387,8 @@ const Explore = (() => {
           <div class="room-floor">${art === 'ok' ? '' : `<div class="room-name">${def.name}</div>`}</div>
           ${room.doors.map((d) => doorHtml(room, d)).join('')}
           <div class="sprite max">🧑</div>
+          <div class="hud"></div>
+          <div class="minimap"></div>
           <div class="message"></div>
           <div class="fade"></div>
         </div>
@@ -391,7 +399,10 @@ const Explore = (() => {
       max: root.querySelector('.max'),
       message: root.querySelector('.message'),
       fade: root.querySelector('.fade'),
+      hud: root.querySelector('.hud'),
+      minimap: root.querySelector('.minimap'),
     };
+    drawHud();
     fitToScreen();
     draw();
   }

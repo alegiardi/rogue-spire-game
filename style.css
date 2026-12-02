@@ -173,3 +173,16 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
   background: radial-gradient(circle, #fff6c0 0%, #ffb340 35%, #e0402a 60%, transparent 70%);
   animation: boom 0.45s ease-out forwards; }
 @keyframes boom { from { scale: 0.2; opacity: 1; } to { scale: 1; opacity: 0; } }
+
+/* HUD drawn on top of the room (hud.js): stats top-left, minimap top-right */
+.hud { position: absolute; left: 14px; top: 8px; z-index: 8; pointer-events: none;
+  text-shadow: 0 2px 3px #000; }
+.hud .hearts { font-size: 26px; }
+.hud .counters { display: flex; gap: 16px; font-size: 20px; margin-top: 2px; }
+.minimap { position: absolute; right: 12px; top: 10px; z-index: 8; pointer-events: none;
+  background: rgba(0, 0, 0, 0.45); padding: 6px; border-radius: 6px; }
+.minimap-grid { position: relative; }
+.mm-room { position: absolute; border-radius: 2px; font-size: 10px; line-height: 14px; text-align: center; }
+.mm-room.seen { border: 2px solid #a89a8a; background: rgba(0, 0, 0, 0.3); line-height: 10px; }
+.mm-room.visited { background: #a89a8a; }
+.mm-room.current { background: #fff3dc; box-shadow: 0 0 6px #fff3dc; }
