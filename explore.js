@@ -361,7 +361,7 @@ const Explore = (() => {
       return list;
     }
     if (room.type === 'secret' && def.secret === 'devil') {
-      return [{ x: W / 2, y: H / 2 - 20, reach: 110,
+      return [{ x: def.character.x, y: def.character.y, reach: 110,
         html: '',   // the devil and his desk are drawn from data/rooms.js
         once: true, // ask once per visit to the desk, not on every frame
         onTouch: () => {

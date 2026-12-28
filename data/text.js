@@ -42,3 +42,10 @@ window.INTRO = {
   msPerLetter: 45,
   msBetweenLines: 500,
 };
+
+// Credits: small lines on the ending screen, one string per line.
+// An empty list [] shows nothing.
+// TODO: put the devil's artist here, credited the way they asked, for example:
+//   "Devil based on an illustration by NAME, used with permission",
+window.CREDITS = [
+];
