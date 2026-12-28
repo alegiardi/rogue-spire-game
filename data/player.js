@@ -15,7 +15,7 @@ window.PLAYER = {
 
   // Max's picture, used when walking around and in fights.
   // If the file is missing, a 🧑 emoji is shown instead.
-  image: 'characters/max_wizard.png',
+  image: 'art/characters/max_wizard.png',
   imageScale: 2,      // size when walking around: pixel art is drawn this many
                       // times bigger. Whole numbers (1, 2, 3) keep the pixels crisp.
   fightImageScale: 3, // size in card fights (bigger, like Slay the Spire)

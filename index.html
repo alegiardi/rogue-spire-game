@@ -23,8 +23,10 @@
   <script src="game.js"></script>   <!-- scene manager: must come before the scenes -->
   <script src="ui.js"></script>     <!-- the fight scene -->
   <script src="explore.js"></script> <!-- walking around the floor -->
+  <script src="intro.js"></script>  <!-- the opening story -->
 
-  <!-- Everything is loaded: start the first run. -->
-  <script>Game.newRun();</script>
+  <!-- Everything is loaded: show the intro, which starts the first run.
+       Debug mode skips it and goes straight to the basement. -->
+  <script>Game.DEBUG ? Game.newRun() : Game.goTo('intro');</script>
 </body>
 </html>

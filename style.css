@@ -235,3 +235,16 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 
 /* Pixel art (Max's picture): keep the pixels sharp when it's drawn bigger */
 .pixel-art { image-rendering: pixelated; vertical-align: bottom; }
+
+/* Intro story (intro.js). Below the instructions (100), so I still works here. */
+.intro { position: fixed; inset: 0; z-index: 90; overflow: auto; padding: 32px;
+  display: flex; flex-direction: column; text-align: center;
+  background: radial-gradient(ellipse at center, #3a2a20 0%, #140d0a 60%, #000 100%);
+  color: #e8dcc8; font: 28px/1.6 'Chalkduster', 'Marker Felt', cursive; }
+.intro-text { margin: auto auto 0; max-width: 800px; }
+.intro-line { min-height: 1.6em; }
+.intro-todo { visibility: hidden; }
+.intro-prompt { margin: 40px auto auto; font-size: 22px; color: #e0605c; visibility: hidden; }
+.intro.ready .intro-prompt { visibility: visible; animation: intro-blink 1.2s infinite; }
+@keyframes intro-blink { 50% { opacity: 0.25; } }
+.intro.leaving { opacity: 0; transition: opacity 0.6s; }
