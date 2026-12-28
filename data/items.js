@@ -20,20 +20,20 @@
 
 window.ITEMS = {
   chained_bargain: {
-    name: 'The Chained Bargain', emoji: '⛓️',
-    text: 'Start every fight with 2 Strength.',
-    flavour: 'Everyone pays. You just get to pay first.',
+    name: "The Chained Bargain",
+    emoji: "⛓️",
+    text: "Start every fight with 2 Strength.",
     costHearts: 1,
-    startOfFight: [{ type: 'buff', status: 'strength', amount: 2 }],
+    startOfFight: [{ type: "buff", status: "strength", amount: 2 }],
   },
 };
 
 // The devil's offer: what's written on his contract.
 window.DEVIL_DEAL = {
-  item: 'chained_bargain',           // which item he sells (an id from above)
-  accept: 'Sign it',
-  decline: 'Walk away',
-  signed: 'Signed. No refunds.',     // shown right after signing
-  after: 'A deal is a deal.',        // shown if Max comes back to him later
+  item: "chained_bargain", // which item he sells (an id from above)
+  accept: "Sign it",
+  decline: "Walk away",
+  signed: "Signed. No refunds.", // shown right after signing
+  after: "A deal is a deal.", // shown if Max comes back to him later
   tooPoor: "You don't have enough hearts to pay.",
 };
