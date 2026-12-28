@@ -159,14 +159,18 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .door-right { top: 210px;  right: 0;  width: 60px;  height: 120px; }
 .door-open { background: #1b1418; }
 .door-locked { background: #7a5230; box-shadow: inset 0 0 0 4px #4a3020; }
-.door-revealed { background: #1b1418; border: 4px dashed #8a7a6a; }   /* a broken-wall hole */
+.door-revealed { background: #1b1418; }   /* a broken-wall hole */
 
-/* A doorway with its own picture (doorArt in data/rooms.js). It's drawn for the
-   top wall, so turn it to face the room on the other three. */
-.door-art img { flex: none; }
-.door-art.door-down img { rotate: 180deg; }
-.door-art.door-left img { rotate: -90deg; }
-.door-art.door-right img { rotate: 90deg; }
+/* Door pictures (DOOR_ART and doorArt in data/rooms.js). They're drawn for the
+   top wall, so turn them to face the room on the other three. */
+.door img { flex: none; }
+.door.door-down img { rotate: 180deg; }
+.door.door-left img { rotate: -90deg; }
+.door.door-right img { rotate: 90deg; }
+/* The room's walls are lit from above, so darken the stone doors to match */
+.door-stone.door-left img  { filter: brightness(0.85); }
+.door-stone.door-right img { filter: brightness(0.8); }
+.door-stone.door-down img  { filter: brightness(0.7); }
 
 /* Hidden secret door: a faint crack in the wall */
 .crack { position: absolute; width: 32px; height: 32px; opacity: 0.35; pointer-events: none;

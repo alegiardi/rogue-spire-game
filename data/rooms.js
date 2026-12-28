@@ -29,6 +29,7 @@
 //   doorArt    - optional: a special doorway for this room: { locked, open }.
 //                Draw it as if it's in the TOP wall, 68 x 30 pixels (shown at
 //                double size); the game turns it for the other walls.
+//                Without it, the room uses the normal doors (DOOR_ART, below).
 //   character  - (throne and secret rooms) who lives here:
 //                { name, image, emoji, x, y, scale }. Same x, y as props.
 //                With no image (or a missing file) the emoji is shown.
@@ -42,6 +43,15 @@
 
 // The background for EVERY room Max walks around in (a file in art/).
 window.ROOM_IMAGE = 'room_base.png';
+
+// The normal doors, used everywhere a room doesn't have its own `doorArt`.
+// They sit under the room's tint, so they take on the room's colour.
+// Same rules as doorArt: 68 x 30 pixels, drawn as if in the TOP wall.
+window.DOOR_ART = {
+  open:   'doors/door_open.png',
+  locked: 'doors/door_boss_locked.png',   // the boss door, until every fight is won
+  secret: 'doors/door_secret.png',        // the hole a bomb makes in a cracked wall
+};
 
 window.ROOMS = {
   start: {

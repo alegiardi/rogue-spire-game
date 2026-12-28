@@ -493,8 +493,10 @@ const Explore = (() => {
         <div class="room type-${room.type} ${art === 'ok' ? 'has-art' : ''}"
              style="${art === 'ok' ? `background-image:url('art/${image}')` : ''}">
           <div class="room-floor">${art === 'ok' ? '' : `<div class="room-name">${def.name}</div>`}</div>
+          ${/* order matters: normal doors, then the tint over them, then special doors in their own colours */ ''}
+          ${room.doors.filter((d) => !specialDoor(room, d)).map((d) => doorHtml(room, d)).join('')}
           ${def.tint ? `<div class="room-tint" style="background:${def.tint};opacity:${def.tintStrength ?? 0.6}"></div>` : ''}
-          ${room.doors.map((d) => doorHtml(room, d)).join('')}
+          ${room.doors.filter((d) => specialDoor(room, d)).map((d) => doorHtml(room, d)).join('')}
           ${def.prop ? standingHtml(def.prop, Hud.pixelArtHtml(`art/${def.prop.image}`, def.prop.scale)) : ''}
           ${def.character ? characterHtml(def.character, def.prop) : ''}
           ${features.map((f) => `<div class="feature" style="transform:translate(${f.x}px, ${f.y}px)">${f.html}</div>`).join('')}
@@ -534,18 +536,20 @@ const Explore = (() => {
       standingHtml({ x: c.x, y: labelY }, `<div class="feature-label">${c.name}</div>`);
   }
 
+  // A room's own doorway (doorArt in data/rooms.js), used on both sides: going in
+  // and coming out. Not for secret doors: those are just a hole in the wall.
+  function specialDoor(room, door) {
+    return door.kind !== 'secret' && (ROOMS[door.to].doorArt || ROOMS[room.id].doorArt);
+  }
+
   function doorHtml(room, door) {
     const state = doorState(room, door);
     if (state === 'hidden') return `<div class="crack crack-${door.dir}"></div>`;
     const icon = state === 'locked' ? (door.kind === 'locked_boss' ? '💀' : '🔒') : '';
-    // A room's special doorway is used on both sides: going in and coming out.
-    // (Not for secret doors: those are just a hole in the wall.)
-    const doorArt = door.kind !== 'secret' && (ROOMS[door.to].doorArt || ROOMS[room.id].doorArt);
-    if (doorArt) {
-      const file = state === 'locked' ? doorArt.locked : doorArt.open;
-      return `<div class="door door-${door.dir} door-art">${Hud.pixelArtHtml(`art/${file}`, 2, icon)}</div>`;
-    }
-    return `<div class="door door-${door.dir} door-${state}">${icon}</div>`;
+    const special = specialDoor(room, door);
+    const art = special || DOOR_ART;
+    const file = state === 'locked' ? art.locked : state === 'revealed' ? art.secret : art.open;
+    return `<div class="door door-${door.dir} door-${state} ${special ? '' : 'door-stone'}">${Hud.pixelArtHtml(`art/${file}`, 2, icon)}</div>`;
   }
 
   // Called every frame: put Max where he is. translate() is the cheapest way
