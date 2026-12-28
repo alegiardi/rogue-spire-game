@@ -137,6 +137,24 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .overlay-box { background: #2b2026; border: 3px solid #8a6a4a; border-radius: 16px; padding: 30px 50px; text-align: center; }
 .overlay-box h1 { margin-top: 0; }
 
+/* --- fight background (shared by every fight) ---
+   The picture fills the whole window, behind everything (z-index: -1).
+   "cover" scales it to fill the window; "center bottom" keeps the floor in view.
+   It's a separate layer (::before), so a room can still get its own picture on
+   #scene-fight later and it will sit on top of this one. */
+#scene-fight::before { content: ''; position: fixed; inset: 0; z-index: -1;
+  top: min(0px, calc(100vh - 860px));   /* short windows: keep the floor high enough to stand on */
+  background: url('art/fight_base.png') center bottom / cover no-repeat; image-rendering: pixelated; }
+/* Fighters stand on the stone floor instead of floating mid-screen */
+#scene-fight .arena { align-items: flex-end; }
+/* Dark edge around the text, so it's readable over the bricks */
+#scene-fight .arena, #scene-fight .prompt, #scene-fight .pile, #scene-fight .log, #scene-fight .dev-bar {
+  text-shadow: 0 1px 2px #000, 0 0 5px #000; }
+#scene-fight .arena .hp-text, #scene-fight .intent-name, #scene-fight .pile { opacity: 1; }
+#scene-fight .log { opacity: 0.8; border-top-color: transparent; }
+/* The win/lose screen dims the whole window, not just the middle */
+#scene-fight .overlay { position: fixed; z-index: 60; }
+
 /* ===== exploring (explore.js) ===== */
 .room-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 /* The room is always 960 x 540; explore.js shrinks it with `zoom` on small windows */
