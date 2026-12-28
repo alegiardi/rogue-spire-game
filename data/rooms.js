@@ -106,7 +106,7 @@ window.ROOMS = {
   devil: {
     name: 'Devil Room', type: 'secret', secret: 'devil',
     tint: '#d02020', tintStrength: 0.4,   // red
-    prop: { image: 'props/bargain_desk.png', x: 480, y: 356, scale: 2, inFront: true },   // sign here...
-    character: { name: 'The devil', image: 'characters/devil.png', emoji: '😈', x: 480, y: 280, scale: 1.5 },
+    prop: { image: 'props/bargain_desk.png', x: 480, y: 340, scale: 1.5, inFront: true },   // sign here...
+    character: { name: 'The devil', image: 'characters/devil.png', emoji: '😈', x: 480, y: 282, scale: 1.5 },
   },
 };
