@@ -27,6 +27,7 @@ A personal gift game Alessia is making for her boyfriend Max. It mixes **The Bin
 | `game.js` | `Game`: scene manager (only the active scene gets keys) + run state (`Game.run`). Must load before scenes. |
 | `hud.js` | `Hud`: hearts, explore stats and minimap HTML, shared by scenes. |
 | `explore.js` | `Explore`: the room view, rAF loop with delta time, collision, doors, bombs, special-room features. |
+| `intro.js` | The `intro` scene: types out `INTRO` (data/text.js), Enter starts the first run. Skipped in debug mode. |
 | `tests/map_test.js` | `node tests/map_test.js`: 10,000 seeds, checks every map rule. Must print `problems: 0`. |
 | `tests/sim.js` | Headless Node test: `node tests/sim.js` plays thousands of random fights and checks invariants. Must print `problems: 0`. |
 

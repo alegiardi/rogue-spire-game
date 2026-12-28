@@ -24,6 +24,8 @@ Cmd+Option+C in Safari) and copy the red error message.
 | `game.js` | Switches between screens and keeps the run's health, deck, bombs, keys | Only with Claude |
 | `ui.js` | Draws the fight and handles clicks | Only with Claude |
 | `explore.js` | Walking around rooms: movement, doors, bombs, Simba / angel / devil | Only with Claude |
+| `data/text.js` | The intro story and the instructions screen | Yes |
+| `intro.js` | Types out the intro story | Only with Claude |
 | `hud.js` | Hearts, bomb and key counters, minimap | Only with Claude |
 | `art/` | Your pictures. Room backgrounds are **960 x 540** px, named as in `data/rooms.js` | Yes |
 | `style.css` | Colours and layout | Yes, if you like |
