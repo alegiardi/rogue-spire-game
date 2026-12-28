@@ -58,7 +58,8 @@ const Engine = (() => {
 
   // ---------- starting a fight ----------
   // `player` carries over between fights: { hp, maxHp, soulHp }
-  function startCombat(encounterId, deckIds, player) {
+  // `itemIds` are the passive items Max has (ids from data/items.js)
+  function startCombat(encounterId, deckIds, player, itemIds = []) {
     const enc = ENCOUNTERS[encounterId];
     if (!enc) throw new Error(`Unknown encounter "${encounterId}". Check data/enemies.js`);
 
@@ -76,7 +77,17 @@ const Engine = (() => {
     log(state, `A fight begins in the ${enc.name}!`);
     state.enemies.forEach((e) => chooseIntent(e));
     startPlayerTurn(state);
+    // After the first turn has begun, because starting a turn resets Block and energy.
+    itemIds.forEach((id) => applyItem(state, id));
     return state;
+  }
+
+  // Items reuse the card effects, so anything a card can do, an item can too.
+  function applyItem(state, id) {
+    const item = ITEMS[id];
+    if (!item) throw new Error(`Unknown item id "${id}". Check data/items.js`);
+    log(state, `${item.name}:`);
+    for (const eff of item.startOfFight || []) applyCardEffect(state, eff, alive(state));
   }
 
   // ---------- drawing ----------

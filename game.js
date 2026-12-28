@@ -98,7 +98,8 @@ const Game = (() => {
       unlocked: [],                  // locked rooms opened with a key (the throne)
       revealedSecrets: [],           // secret room ids bombed open
       throneCard: pickThroneCard(seed), // the special card Simba holds this run
-      taken: [],                     // one-off rewards already collected ('throne', 'angel')
+      items: [],                     // passive items Max has (ids from data/items.js)
+      taken: [],                     // one-off rewards already collected ('throne', 'angel', 'devil')
     };
     if (DEBUG) console.log(`New run, seed ${seed}\n` + Floor.toText(run.map), run);
     goTo('explore', { newRun: true });
@@ -130,13 +131,14 @@ const Game = (() => {
 
   // ---------- simple end screens ----------
   // A box with a title, a line of text and one button that starts a new run.
-  function messageScene(name, title, text, buttonLabel) {
+  function messageScene(name, title, text, buttonLabel, extraHtml = '') {
     const el = addScene(name, {
       enter() {
         el.innerHTML = `
           <div class="message-screen">
             <h1>${title}</h1>
             <p>${text}</p>
+            ${extraHtml}
             <button data-action="new-run">${buttonLabel}</button>
           </div>`;
       },
@@ -179,7 +181,8 @@ const Game = (() => {
 
   messageScene('gameover', 'You died', 'The basement claims another victim.', 'Try again');
   // TODO(content): the real ending and dedication screen.
-  messageScene('ending', 'You beat the Basement!', 'Dedication coming soon.', 'Play again');
+  messageScene('ending', 'You beat the Basement!', 'Dedication coming soon.', 'Play again',
+    CREDITS.map((line) => `<p class="credit">${line}</p>`).join(''));
 
   // Everything other files are allowed to use:
   return {
