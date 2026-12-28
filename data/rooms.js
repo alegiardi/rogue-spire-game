@@ -99,9 +99,7 @@ window.ROOMS = {
   angel: {
     name: 'Angel Room', type: 'secret', secret: 'angel',
     tint: '#8cc4ff', tintStrength: 0.4,   // pale blue
-    prop: { image: 'props/lucky_arch.png', x: 480, y: 290, scale: 2 },   // clovers: his good luck
-    // To use your own picture, add e.g. image: 'characters/angel.png'
-    character: { name: 'Alessia', emoji: '😇', x: 480, y: 270, scale: 2 },
+    character: { name: 'Alessia', image: 'characters/angel.png', emoji: '😇', x: 480, y: 290, scale: 2 },
   },
   devil: {
     name: 'Devil Room', type: 'secret', secret: 'devil',
