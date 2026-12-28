@@ -37,7 +37,7 @@ const UI = (() => {
     onEnd = newOnEnd;
     state = Engine.startCombat(encounterId, run.deck, {
       hp: run.hp, maxHp: run.maxHp, soulHp: run.soulHp,
-    });
+    }, run.items);
     selectedCardUid = null;
     debugKeyHeld = false;
     showBackground();

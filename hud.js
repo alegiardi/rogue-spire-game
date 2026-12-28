@@ -66,6 +66,7 @@ const Hud = (() => {
       <div class="counters">
         <span title="Bombs (E or Space)">💣 ${run.bombs}</span>
         <span title="Keys">🔑 ${run.keys}</span>
+        ${run.items.map((id) => `<span title="${ITEMS[id].name}: ${ITEMS[id].text}">${ITEMS[id].emoji}</span>`).join('')}
         <span class="help-hint">I: instructions</span>
       </div>`;
   }

@@ -22,6 +22,7 @@ A personal gift game Alessia is making for her boyfriend Max. It mixes **The Bin
 | `ui.js` | Draws the fight from `state` (re-renders via innerHTML after every action) and handles input. |
 | `drag.js` | Card drag-and-drop with pointer events + canvas motion trail. Knows nothing about rules; ui.js passes callbacks. |
 | `style.css` | All styling. |
+| `data/items.js` | Content: passive items (`startOfFight` reuses card effects) and `DEVIL_DEAL`. `Game.run.items` holds the ids; the engine applies them in `startCombat`. |
 | `data/rooms.js` | Content: the floor's rooms (type, encounter, rank, dropsKey, secret, tint, prop, character). All explore rooms share `ROOM_IMAGE`; `fightImage` is the personalised background behind the card fight. |
 | `map.js` | `Floor`: seeded floor generator (mulberry32). Pure logic, no DOM. |
 | `game.js` | `Game`: scene manager (only the active scene gets keys) + run state (`Game.run`). Must load before scenes. |

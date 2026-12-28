@@ -3,17 +3,29 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 // Run from the project folder: node tests/sim.js
 const dir = process.argv[2] || path.join(__dirname, '..');
 global.window = global;
-for (const f of ['data/player.js', 'data/cards.js', 'data/enemies.js', 'engine.js']) {
+for (const f of ['data/player.js', 'data/cards.js', 'data/enemies.js', 'data/items.js', 'engine.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(dir, f), 'utf8') + (f === 'engine.js' ? '\nglobalThis.Engine = Engine;' : ''), { filename: f });
 }
 const extra = ['double_crimp', 'group_hug', 'second_coffee', 'pep_talk', 'burn'];
+// Items: the devil's bargain must give its Strength, and a Strike must really hit harder.
+let itemProblems = 0;
+{
+  const bargain = ITEMS.chained_bargain.startOfFight.find((e) => e.status === 'strength').amount;
+  const hit = (items) => {
+    const s = Engine.startCombat('living_room', Array(5).fill('strike'), { hp: 50, maxHp: 50 }, items);
+    const enemy = s.enemies[0], before = enemy.hp;
+    Engine.playCard(s, s.hand[0].uid, enemy.uid);
+    return before - enemy.hp;
+  };
+  if (hit(['chained_bargain']) - hit([]) !== bargain) { console.log('bargain strength wrong'); itemProblems++; }
+}
 const results = {};
-let problems = 0;
+let problems = itemProblems;
 for (const enc of Object.keys(ENCOUNTERS)) {
   results[enc] = { won: 0, lost: 0, turns: 0 };
   for (let run = 0; run < 2000; run++) {
     const deck = run % 2 ? STARTING_DECK : [...STARTING_DECK, ...extra];
-    const s = Engine.startCombat(enc, deck, { hp: 50, maxHp: 50, soulHp: run % 3 ? 0 : 10 });
+    const s = Engine.startCombat(enc, deck, { hp: 50, maxHp: 50, soulHp: run % 3 ? 0 : 10 }, run % 4 ? [] : Object.keys(ITEMS));
     let guard = 0;
     while (!s.result && guard++ < 200) {
       // play random playable cards

@@ -62,6 +62,7 @@ const Explore = (() => {
   let facing = { x: 0, y: 1 };   // the direction Max last walked (starts facing down)
   let frameId = null;         // the requestAnimationFrame we're waiting on
   let lastTime = 0;
+  let dealOpen = false;       // true = the devil's contract is on screen
   let frozen = false;         // true = ignore movement (e.g. during a transition)
   let fightCountdown = null;  // seconds until a fight starts, or null
   let bombs = [];             // bombs ticking in this room: { x, y, fuse, el }
@@ -84,6 +85,7 @@ const Explore = (() => {
     }
     held.clear();
     frozen = false;
+    dealOpen = false;
     fightCountdown = null;
     renderRoom();
     if (params.message) showMessage(params.message);
@@ -101,6 +103,12 @@ const Explore = (() => {
 
   // ---------- keyboard ----------
   function onKeyDown(e) {
+    if (dealOpen) {   // Y/N on purpose: E, Space and Enter are too easy to hit by accident
+      const key = e.key.toLowerCase();
+      if (key === 'y') signDeal();
+      if (key === 'n' || key === 'escape') closeDeal();
+      return;
+    }
     const dir = MOVE_KEYS[e.key.toLowerCase()];
     if (dir) { held.add(dir); e.preventDefault(); }   // preventDefault: arrows won't scroll the page
     if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
@@ -127,7 +135,7 @@ const Explore = (() => {
   }
 
   function update(dt) {
-    if (Game.paused) return;   // instructions are open: everything waits (bomb fuses too)
+    if (Game.paused || dealOpen) return;   // instructions or the contract are open: everything waits (bomb fuses too)
     updateBombs(dt);
     // Counting down to a fight: Max can't move, the room shows for a moment.
     if (fightCountdown !== null) {
@@ -315,7 +323,7 @@ const Explore = (() => {
   // does something when Max walks within `reach` pixels of it.
   //   throne: Simba holding this run's special card -> card joins the deck
   //   angel:  a blue soul heart -> +1 soul heart
-  //   devil:  the devil (placeholder) -> a message
+  //   devil:  the devil -> offers his contract (an item that costs a heart)
   // Each reward can only be taken once per run (run.taken).
   function featuresFor(room) {
     const r = run();
@@ -353,10 +361,14 @@ const Explore = (() => {
       return list;
     }
     if (room.type === 'secret' && def.secret === 'devil') {
-      // TODO(content): the devil's deals (an item that costs a heart).
       return [{ x: W / 2, y: H / 2 - 20, reach: 110,
         html: '',   // the devil and his desk are drawn from data/rooms.js
-        onTouch: () => { showMessage("The devil's deals are coming soon"); return false; } }];
+        once: true, // ask once per visit to the desk, not on every frame
+        onTouch: () => {
+          if (r.taken.includes('devil')) showMessage(DEVIL_DEAL.after);
+          else openDeal();
+          return false;
+        } }];
     }
     return [];
   }
@@ -364,10 +376,69 @@ const Explore = (() => {
   function checkFeatures() {
     for (const f of features) {
       if (!f.onTouch) continue;
-      if (Math.hypot(player.x - f.x, player.y - f.y) > f.reach) continue;
+      const near = Math.hypot(player.x - f.x, player.y - f.y) <= f.reach;
+      // `once` features only react when Max ARRIVES. Without this, walking away
+      // from the devil would reopen his contract on the very next step.
+      const justArrived = near && !f.wasNear;
+      f.wasNear = near;
+      if (!near || (f.once && !justArrived)) continue;
       if (f.onTouch()) { renderRoom(); return; }
     }
   }
+
+  // ---------- the devil's contract ----------
+  // It costs a heart for good, so it's never automatic: a contract opens and
+  // the player has to choose. While it's open the room waits (see update).
+  // The offer and its words are in data/items.js.
+  function openDeal() {
+    const item = ITEMS[DEVIL_DEAL.item];
+    if (!item) throw new Error(`Unknown item id "${DEVIL_DEAL.item}" in DEVIL_DEAL. Check data/items.js`);
+    const hearts = item.costHearts || 0;
+    // Paying must leave Max at least one heart, or signing would kill him.
+    const canPay = run().maxHp - hearts * PLAYER.hpPerHeart >= PLAYER.hpPerHeart;
+    held.clear();
+    dealOpen = true;
+    const box = document.createElement('div');
+    box.className = 'deal';
+    box.innerHTML = `
+      <div class="deal-paper">
+        <h2>${item.emoji} ${item.name}</h2>
+        <p class="deal-text">${item.text}</p>
+        <p class="deal-cost">Price: ${'<span class="heart full">♥</span>'.repeat(hearts)} ${hearts} heart${hearts === 1 ? '' : 's'}, for good</p>
+        ${item.flavour ? `<p class="deal-flavour">${item.flavour}</p>` : ''}
+        ${canPay ? '' : `<p class="deal-cost">${DEVIL_DEAL.tooPoor}</p>`}
+        <div class="deal-buttons">
+          <button data-action="sign" ${canPay ? '' : 'disabled'}>${DEVIL_DEAL.accept} (Y)</button>
+          <button data-action="refuse">${DEVIL_DEAL.decline} (N)</button>
+        </div>
+      </div>`;
+    els.room.appendChild(box);
+  }
+
+  function closeDeal() {
+    dealOpen = false;
+    root.querySelector('.deal')?.remove();
+  }
+
+  function signDeal() {
+    const button = root.querySelector('[data-action="sign"]');
+    if (!dealOpen || !button || button.disabled) return;
+    const r = run();
+    const item = ITEMS[DEVIL_DEAL.item];
+    // Lose the heart itself (maxHp), not just the health in it.
+    r.maxHp -= (item.costHearts || 0) * PLAYER.hpPerHeart;
+    r.hp = Math.min(r.hp, r.maxHp);
+    r.items.push(DEVIL_DEAL.item);
+    r.taken.push('devil');
+    closeDeal();
+    drawHud();
+    showMessage(DEVIL_DEAL.signed);
+  }
+
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-action="sign"]')) signDeal();
+    if (e.target.closest('[data-action="refuse"]')) closeDeal();
+  });
 
   // ---------- bombs ----------
   // A bomb is dropped next to Max (on the side he faces) and goes off there after BOMB_FUSE seconds.
@@ -497,8 +568,7 @@ const Explore = (() => {
           ${room.doors.filter((d) => !specialDoor(room, d)).map((d) => doorHtml(room, d)).join('')}
           ${def.tint ? `<div class="room-tint" style="background:${def.tint};opacity:${def.tintStrength ?? 0.6}"></div>` : ''}
           ${room.doors.filter((d) => specialDoor(room, d)).map((d) => doorHtml(room, d)).join('')}
-          ${def.prop ? standingHtml(def.prop, Hud.pixelArtHtml(`art/${def.prop.image}`, def.prop.scale)) : ''}
-          ${def.character ? characterHtml(def.character, def.prop) : ''}
+          ${furnishingsHtml(def)}
           ${features.map((f) => `<div class="feature" style="transform:translate(${f.x}px, ${f.y}px)">${f.html}</div>`).join('')}
           <div class="sprite max">${Hud.playerArtHtml(PLAYER.imageScale)}</div>
           <div class="hud"></div>
@@ -523,9 +593,18 @@ const Explore = (() => {
   }
 
   // Something standing on the floor: (x, y) is the middle of its bottom edge,
-  // like Max's feet. Props are drawn first, so characters appear in front.
+  // like Max's feet.
   function standingHtml(at, html) {
     return `<div class="standing" style="left:${at.x}px;top:${at.y}px">${html}</div>`;
+  }
+
+  // The room's prop and character. Whatever comes later in the HTML is drawn on
+  // top, so the order decides who's in front: Simba sits ON his throne, but the
+  // devil sits BEHIND his desk (inFront: true in data/rooms.js).
+  function furnishingsHtml({ prop, character }) {
+    const propHtml = prop ? standingHtml(prop, Hud.pixelArtHtml(`art/${prop.image}`, prop.scale)) : '';
+    const whoHtml = character ? characterHtml(character, prop) : '';
+    return prop && prop.inFront ? whoHtml + propHtml : propHtml + whoHtml;
   }
 
   // A character, with their name on the floor below them (and below the prop).

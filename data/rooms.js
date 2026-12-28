@@ -26,6 +26,7 @@
 //   prop       - optional: one piece of furniture:
 //                { image, x, y, scale }. x, y = where the middle of its bottom
 //                edge stands (the room is 960 wide, 540 high; the middle is 480, 270).
+//                Add inFront: true to put it in front of the character (like a desk).
 //   doorArt    - optional: a special doorway for this room: { locked, open }.
 //                Draw it as if it's in the TOP wall, 68 x 30 pixels (shown at
 //                double size); the game turns it for the other walls.
@@ -105,8 +106,7 @@ window.ROOMS = {
   devil: {
     name: 'Devil Room', type: 'secret', secret: 'devil',
     tint: '#d02020', tintStrength: 0.4,   // red
-    prop: { image: 'props/bargain_desk.png', x: 480, y: 300, scale: 2 },   // sign here...
-    // To use your own picture, add e.g. image: 'characters/devil.png'
-    character: { name: 'The devil', emoji: '😈', x: 480, y: 210, scale: 2 },
+    prop: { image: 'props/bargain_desk.png', x: 480, y: 310, scale: 2, inFront: true },   // sign here...
+    character: { name: 'The devil', image: 'characters/devil.png', emoji: '😈', x: 480, y: 236, scale: 2 },
   },
 };

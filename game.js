@@ -98,7 +98,8 @@ const Game = (() => {
       unlocked: [],                  // locked rooms opened with a key (the throne)
       revealedSecrets: [],           // secret room ids bombed open
       throneCard: pickThroneCard(seed), // the special card Simba holds this run
-      taken: [],                     // one-off rewards already collected ('throne', 'angel')
+      items: [],                     // passive items Max has (ids from data/items.js)
+      taken: [],                     // one-off rewards already collected ('throne', 'angel', 'devil')
     };
     if (DEBUG) console.log(`New run, seed ${seed}\n` + Floor.toText(run.map), run);
     goTo('explore', { newRun: true });

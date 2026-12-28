@@ -18,6 +18,7 @@ Cmd+Option+C in Safari) and copy the red error message.
 | `data/player.js` | Starting health, energy, hand size, starting deck | Yes |
 | `data/cards.js` | Every card: name, cost, text, effects | Yes |
 | `data/enemies.js` | Every enemy and their moves, plus which enemies appear in each fight | Yes |
+| `data/items.js` | Passive items and the devil's deal: price, effect, words | Yes |
 | `data/rooms.js` | Every room on the floor: name, type, art file, which fight, difficulty | Yes |
 | `engine.js` | The rules of a fight (no screen code) | Only with Claude |
 | `map.js` | Builds the random floor (no screen code) | Only with Claude |
