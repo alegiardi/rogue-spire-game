@@ -320,17 +320,14 @@ const Explore = (() => {
   function featuresFor(room) {
     const r = run();
     const def = ROOMS[room.id];
-    const mid = { x: W / 2, y: H / 2 + 20 };
     if (room.type === 'throne') {
       const card = { id: r.throneCard, ...CARDS[r.throneCard] };
       const hasCard = !r.taken.includes('throne');
       return [{
-        ...mid, reach: 80,
-        // TODO(content): art/simba.png instead of the emoji
-        html: `<div class="simba">
-            ${hasCard ? `<div class="held-card">${UI.cardFaceHtml(card)}</div>` : ''}
-            <div class="feature-art">🐱</div><div class="feature-label">Simba</div>
-          </div>`,
+        // The point Max has to get near is Simba's middle, not his paws.
+        // (Worked out from his scale, so it still fits if you resize him.)
+        x: def.character.x, y: def.character.y - 30 * def.character.scale, reach: 100,
+        html: hasCard ? `<div class="held-card" style="top:${-44 * def.character.scale}px">${UI.cardFaceHtml(card)}</div>` : '',
         onTouch: hasCard ? () => {
           r.deck.push(r.throneCard);
           r.taken.push('throne');
@@ -341,8 +338,8 @@ const Explore = (() => {
     }
     if (room.type === 'secret' && def.secret === 'angel') {
       // TODO(content): real angel items. Placeholder: +1 soul heart.
-      const list = [{ x: W / 2, y: H / 2 - 60, reach: 0,
-        html: '<div class="feature-art">😇</div><div class="feature-label">Alessia</div>' }];
+      // (Alessia herself is `character` in data/rooms.js.)
+      const list = [];
       if (!r.taken.includes('angel')) {
         list.push({ x: W / 2, y: H / 2 + 70, reach: 50,
           html: '<div class="feature-art small pulse">💙</div>',
@@ -357,8 +354,8 @@ const Explore = (() => {
     }
     if (room.type === 'secret' && def.secret === 'devil') {
       // TODO(content): the devil's deals (an item that costs a heart).
-      return [{ x: W / 2, y: H / 2 - 20, reach: 90,
-        html: '<div class="feature-art">😈</div><div class="feature-label">The devil</div>',
+      return [{ x: W / 2, y: H / 2 - 20, reach: 110,
+        html: '',   // the devil and his desk are drawn from data/rooms.js
         onTouch: () => { showMessage("The devil's deals are coming soon"); return false; } }];
     }
     return [];
@@ -486,14 +483,20 @@ const Explore = (() => {
   function renderRoom() {
     const room = currentRoom();
     const def = ROOMS[room.id];
-    const art = artStatus(def.image);
+    // Every room shares ROOM_IMAGE unless it has its own `image`. If it's still
+    // loading we draw a plain floor, then draw the room again when it's ready.
+    const image = def.image || ROOM_IMAGE;
+    const art = Hud.artStatus(image, () => { if (frameId !== null) renderRoom(); });
     features = featuresFor(room);
     root.innerHTML = `
       <div class="room-wrap">
         <div class="room type-${room.type} ${art === 'ok' ? 'has-art' : ''}"
-             style="${art === 'ok' ? `background-image:url('art/${def.image}')` : ''}">
+             style="${art === 'ok' ? `background-image:url('art/${image}')` : ''}">
           <div class="room-floor">${art === 'ok' ? '' : `<div class="room-name">${def.name}</div>`}</div>
+          ${def.tint ? `<div class="room-tint" style="background:${def.tint};opacity:${def.tintStrength ?? 0.6}"></div>` : ''}
           ${room.doors.map((d) => doorHtml(room, d)).join('')}
+          ${def.prop ? standingHtml(def.prop, Hud.pixelArtHtml(`art/${def.prop.image}`, def.prop.scale)) : ''}
+          ${def.character ? characterHtml(def.character, def.prop) : ''}
           ${features.map((f) => `<div class="feature" style="transform:translate(${f.x}px, ${f.y}px)">${f.html}</div>`).join('')}
           <div class="sprite max">${Hud.playerArtHtml(PLAYER.imageScale)}</div>
           <div class="hud"></div>
@@ -517,10 +520,31 @@ const Explore = (() => {
     draw();
   }
 
+  // Something standing on the floor: (x, y) is the middle of its bottom edge,
+  // like Max's feet. Props are drawn first, so characters appear in front.
+  function standingHtml(at, html) {
+    return `<div class="standing" style="left:${at.x}px;top:${at.y}px">${html}</div>`;
+  }
+
+  // A character, with their name on the floor below them (and below the prop).
+  function characterHtml(c, prop) {
+    const art = c.image ? Hud.pixelArtHtml(`art/${c.image}`, c.scale, c.emoji, c.name) : c.emoji;
+    const labelY = Math.max(c.y, prop ? prop.y : 0) + 22;
+    return standingHtml(c, `<div class="feature-art">${art}</div>`) +
+      standingHtml({ x: c.x, y: labelY }, `<div class="feature-label">${c.name}</div>`);
+  }
+
   function doorHtml(room, door) {
     const state = doorState(room, door);
     if (state === 'hidden') return `<div class="crack crack-${door.dir}"></div>`;
     const icon = state === 'locked' ? (door.kind === 'locked_boss' ? '💀' : '🔒') : '';
+    // A room's special doorway is used on both sides: going in and coming out.
+    // (Not for secret doors: those are just a hole in the wall.)
+    const doorArt = door.kind !== 'secret' && (ROOMS[door.to].doorArt || ROOMS[room.id].doorArt);
+    if (doorArt) {
+      const file = state === 'locked' ? doorArt.locked : doorArt.open;
+      return `<div class="door door-${door.dir} door-art">${Hud.pixelArtHtml(`art/${file}`, 2, icon)}</div>`;
+    }
     return `<div class="door door-${door.dir} door-${state}">${icon}</div>`;
   }
 
@@ -557,22 +581,6 @@ const Explore = (() => {
     els.message.classList.add('show');
     clearTimeout(messageTimer);
     messageTimer = setTimeout(() => els.message && els.message.classList.remove('show'), 1600);
-  }
-
-  // ---------- room art ----------
-  // We check once whether art/<file> exists. Until it's loaded (or if it's
-  // missing) the room is a plain coloured floor with its name on it.
-  const artCache = {};   // file -> 'loading' | 'ok' | 'missing'
-  function artStatus(file) {
-    if (!file) return 'missing';
-    if (!artCache[file]) {
-      artCache[file] = 'loading';
-      const img = new Image();
-      img.onload = () => { artCache[file] = 'ok'; if (ROOMS[run().currentRoomId].image === file) renderRoom(); };
-      img.onerror = () => { artCache[file] = 'missing'; };
-      img.src = `art/${file}`;
-    }
-    return artCache[file];
   }
 
   return { W, H, passable };

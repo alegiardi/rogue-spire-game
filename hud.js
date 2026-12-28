@@ -22,6 +22,32 @@ const Hud = (() => {
     return html;
   }
 
+  // ---------- pictures ----------
+  // An <img> of any pixel-art file, scaled up `scale` times with crisp pixels.
+  // If the file can't be loaded, it swaps itself for `fallback` (e.g. an emoji).
+  // Its size is only known once loaded, so onload sets it.
+  function pixelArtHtml(src, scale, fallback = '', alt = '') {
+    const s = scale || 1;
+    return `<img class="pixel-art" src="${src}" alt="${alt}"
+      onload="this.style.width=this.naturalWidth*${s}+'px';this.style.height=this.naturalHeight*${s}+'px'"
+      onerror="this.replaceWith('${fallback}')">`;
+  }
+
+  // Does art/<file> exist? Returns 'loading', 'ok' or 'missing'. The first time
+  // it's asked about a file it starts loading it, and calls onReady once it's in.
+  const artCache = {};   // file -> 'loading' | 'ok' | 'missing'
+  function artStatus(file, onReady) {
+    if (!file) return 'missing';
+    if (!artCache[file]) {
+      artCache[file] = 'loading';
+      const img = new Image();
+      img.onload = () => { artCache[file] = 'ok'; if (onReady) onReady(); };
+      img.onerror = () => { artCache[file] = 'missing'; };
+      img.src = `art/${file}`;
+    }
+    return artCache[file];
+  }
+
   // ---------- Max's picture ----------
   // An <img> of PLAYER.image, scaled up `scale` times with crisp pixels.
   // If the file can't be loaded, it swaps itself for the 🧑 emoji.
@@ -91,5 +117,5 @@ const Hud = (() => {
     return `<div class="minimap-grid" style="width:${width}px;height:${height}px">${cells}</div>`;
   }
 
-  return { heartsHtml, playerArtHtml, statsHtml, minimapHtml };
+  return { heartsHtml, pixelArtHtml, artStatus, playerArtHtml, statsHtml, minimapHtml };
 })();

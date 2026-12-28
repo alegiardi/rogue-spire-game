@@ -27,7 +27,7 @@ Cmd+Option+C in Safari) and copy the red error message.
 | `data/text.js` | The intro story and the instructions screen | Yes |
 | `intro.js` | Types out the intro story | Only with Claude |
 | `hud.js` | Hearts, bomb and key counters, minimap | Only with Claude |
-| `art/` | Your pictures. Room backgrounds are **960 x 540** px, named as in `data/rooms.js` | Yes |
+| `art/` | Your pictures. `room_base.png` is every room you walk in; `fightImage` files (named in `data/rooms.js`) go behind the card fights. Both **960 x 540** px. `art/props/` is furniture | Yes |
 | `style.css` | Colours and layout | Yes, if you like |
 | `index.html` | Loads everything in the right order | Rarely |
 

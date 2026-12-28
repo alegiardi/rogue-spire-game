@@ -109,6 +109,11 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
   80% { translate: 3px 0; }
 }
 
+/* Personalised fight background (ui.js sets --fight-art). The gradient on top
+   darkens the lower part so the cards stay readable over any photo. */
+#scene-fight.has-art { background: linear-gradient(rgba(27, 20, 24, 0.15) 35%, rgba(27, 20, 24, 0.88) 70%),
+  var(--fight-art) center / cover no-repeat; }
+
 /* --- log --- */
 .log { font-size: 12px; opacity: 0.6; height: 92px; overflow: hidden; border-top: 1px solid #3a2a30; padding-top: 4px; }
 
@@ -124,12 +129,19 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
   background: #3a2a22; background-size: 960px 540px; border-radius: 6px; }
 .room-floor { position: absolute; inset: 60px; background: #5a4a3e;
   display: flex; align-items: center; justify-content: center; }
-.room.has-art .room-floor { background: none; }
 .room-name { font-size: 40px; opacity: 0.35; letter-spacing: 2px; }
 .room.type-start .room-floor { background: #4e4a44; }
 .room.type-throne .room-floor { background: #5b4a6e; }
 .room.type-boss .room-floor { background: #5e3434; }
 .room.type-secret .room-floor { background: #3f4a5e; }
+/* With art, no plain colour on top. Must come AFTER the type colours: when two
+   rules are equally specific, the later one wins. */
+.room.has-art .room-floor { background: none; }
+/* Colour over the background (data/rooms.js). Blend mode "color" changes the hue
+   but keeps the light and dark of the picture, so the stones stay visible.
+   It's below the doors, props and characters, so those keep their own colours. */
+.room { isolation: isolate; }
+.room-tint { position: absolute; inset: 0; mix-blend-mode: color; pointer-events: none; }
 
 /* Max: positioned by explore.js with translate(x, y); the negative margins centre him on that point */
 /* Max's picture: its bottom-centre sits on his (x, y) point, so his feet stand there
@@ -149,14 +161,23 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .door-locked { background: #7a5230; box-shadow: inset 0 0 0 4px #4a3020; }
 .door-revealed { background: #1b1418; border: 4px dashed #8a7a6a; }   /* a broken-wall hole */
 
+/* A doorway with its own picture (doorArt in data/rooms.js). It's drawn for the
+   top wall, so turn it to face the room on the other three. */
+.door-art img { flex: none; }
+.door-art.door-down img { rotate: 180deg; }
+.door-art.door-left img { rotate: -90deg; }
+.door-art.door-right img { rotate: 90deg; }
+
 /* Hidden secret door: a faint crack in the wall */
-.crack { position: absolute; width: 60px; height: 60px; opacity: 0.35; pointer-events: none;
+.crack { position: absolute; width: 32px; height: 32px; opacity: 0.35; pointer-events: none;
   background: linear-gradient(60deg, transparent 45%, #120c0e 46%, #120c0e 52%, transparent 53%),
               linear-gradient(-30deg, transparent 47%, #120c0e 48%, #120c0e 52%, transparent 53%); }
-.crack-up    { left: 450px; top: 0; }
-.crack-down  { left: 450px; bottom: 0; }
-.crack-left  { top: 240px; left: 0; }
-.crack-right { top: 240px; right: 0; }
+/* Room art has dark bricks, so there the crack needs to be stronger to be findable */
+.room.has-art .crack { opacity: 0.85; }
+.crack-up    { left: 464px; top: 14px; }
+.crack-down  { left: 464px; bottom: 14px; }
+.crack-left  { top: 254px; left: 14px; }
+.crack-right { top: 254px; right: 14px; }
 
 .message { position: absolute; left: 50%; top: 80px; transform: translateX(-50%);
   background: rgba(0, 0, 0, 0.75); padding: 8px 18px; border-radius: 8px; font-size: 20px;
@@ -198,17 +219,20 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .mm-room.visited { background: #a89a8a; }
 .mm-room.current { background: #fff3dc; box-shadow: 0 0 6px #fff3dc; }
 
-/* Special room features (Simba, angel, devil): centred on their (x, y) */
+/* Furniture and characters: the middle of their bottom edge is on (left, top) */
+.standing { position: absolute; translate: -50% -100%; z-index: 2; pointer-events: none; }
+.standing img { display: block; }
+
+/* Special room features (Simba's card, the soul heart): centred on their (x, y) */
 .feature { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; }
 .feature > * { position: absolute; left: 0; top: 0; translate: -50% -50%; }
-.feature .simba { display: flex; flex-direction: column; align-items: center; }
 .feature-art { font-size: 64px; line-height: 1; text-align: center; }
+.feature-label { font-size: 14px; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 4px #000; }
 .feature-art.small { font-size: 40px; }
-.feature-label { font-size: 14px; opacity: 0.7; text-align: center; white-space: nowrap; }
-.feature > .feature-label { translate: -50% 40px; }
-.held-card { animation: float 1.6s ease-in-out infinite alternate; margin-bottom: -20px; }
+/* Simba's card: its bottom edge floats just above his ears (explore.js sets `top`) */
+.feature > .held-card { translate: -50% -100%; animation: float 1.6s ease-in-out infinite alternate; }
 .held-card .card { scale: 0.7; transform-origin: bottom center; cursor: default; }
-@keyframes float { to { translate: 0 -8px; } }
+@keyframes float { to { translate: -50% calc(-100% - 8px); } }
 .pulse { animation: pulse 0.9s ease-in-out infinite alternate; }
 @keyframes pulse { to { scale: 1.15; } }
 

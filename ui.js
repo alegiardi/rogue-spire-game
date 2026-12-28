@@ -40,7 +40,19 @@ const UI = (() => {
     });
     selectedCardUid = null;
     debugKeyHeld = false;
+    showBackground();
     render();
+  }
+
+  // The personalised picture behind the fight: `fightImage` of the room this
+  // encounter belongs to (data/rooms.js). No picture yet = plain dark background.
+  // It's set on the scene's own box, which render() never replaces.
+  function showBackground() {
+    const room = Object.values(ROOMS).find((r) => r.encounter === encounterId);
+    const file = room && room.fightImage;
+    const ok = Hud.artStatus(file, showBackground) === 'ok';
+    root.classList.toggle('has-art', ok);
+    root.style.setProperty('--fight-art', ok ? `url('art/${file}')` : 'none');
   }
 
   // Debug: restart the fight (or switch encounter) with the run's current health.
